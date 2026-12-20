@@ -3,26 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>تسجيل الدخول — MalaabX</title>
+  <title>تسجيل الدخول وتوثيق الملاعب — MalaabX</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="malaabx.css">
   <style>
-    .auth-wrap { min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 32px 16px; }
-    .auth-box { width: 100%; max-width: 470px; }
-    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .auth-wrap { min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 30px 16px; }
+    .auth-box { width: 100%; max-width: 530px; }
+    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
     .role-btn {
       padding: 13px 12px; border-radius: 13px; border: 1.5px solid var(--border);
       background: var(--bg-2); color: var(--text-muted); font-weight: 800; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 4px; transition: all 0.16s;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
     .role-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
-    .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--text-dim); font-size: 13px; font-weight: 700; }
-    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .mode-switch { display: flex; gap: 8px; margin-bottom: 16px; background: var(--bg-2); padding: 5px; border-radius: 12px; border: 1px solid var(--border); }
+    .mode-tab { flex: 1; padding: 9px; border-radius: 9px; border: none; background: transparent; color: var(--text-muted); font-weight: 800; cursor: pointer; }
+    .mode-tab.active { background: var(--primary); color: #fff; }
+    .kyc-box {
+      padding: 14px; border-radius: 14px; background: var(--bg-2); border: 1.5px dashed var(--border-strong);
+      margin-bottom: 14px;
+    }
+    .kyc-preview { width: 100%; height: 95px; object-fit: cover; border-radius: 10px; margin-top: 8px; display: none; border: 1px solid var(--primary); }
     .google-btn {
       width: 100%; background: var(--surface-2); border: 1.5px solid var(--border-strong); color: var(--text);
       padding: 12px 16px; border-radius: 12px; font-weight: 800; font-size: 15px;
-      display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; margin-bottom: 14px;
     }
-    .google-btn:hover { border-color: var(--primary); }
+    .status-banner { display: none; padding: 14px 16px; border-radius: 13px; margin-bottom: 16px; font-weight: 800; font-size: 14px; }
+    .status-pending { display: block; background: var(--amber-soft); border: 1.5px solid var(--amber); color: var(--amber); }
+    .status-err { display: block; background: var(--danger-soft); border: 1.5px solid var(--danger); color: var(--danger); }
   </style>
 </head>
 <body>
@@ -33,94 +43,232 @@
         <div class="latin">Malaab<span>X</span></div>
       </a>
       <div class="mx-nav-actions">
+        <button class="btn btn-outline btn-sm pwa-install-btn" onclick="MALAABX.installPwa()"><span id="dl-ico"></span>تثبيت التطبيق</button>
         <button class="btn btn-ghost btn-icon" id="theme-btn"></button>
-        <a href="index.html" class="btn btn-outline btn-sm">العودة للرئيسية</a>
+        <a href="book.html" class="btn btn-primary btn-sm">احجز ملعبك مجاناً</a>
       </div>
     </div>
   </header>
 
   <main class="auth-wrap">
     <div class="card auth-box">
-      <div style="text-align:center; margin-bottom:22px;">
-        <h1 style="font-size:26px; font-weight:900; margin-bottom:6px;">تسجيل الدخول إلى MalaabX</h1>
-        <p style="font-size:14px; color:var(--text-muted);">اختر نوع حسابك للانتقال مباشرة إلى واجهتك المخصصة</p>
+      <div style="text-align:center; margin-bottom:18px;">
+        <h1 style="font-size:25px; font-weight:900; margin-bottom:6px;">بوابة الدخول والتسجيل — MalaabX</h1>
+        <p style="font-size:14px; color:var(--text-muted);">اللاعبون يدخلون ويحجزون مجاناً فوراً • أصحاب الملاعب يخضعون للتوثيق والمراجعة من الإدارة</p>
       </div>
 
       <div class="role-tabs">
         <button class="role-btn active" id="role-player" onclick="setRole('player')">
-          <span>حساب لاعب</span>
-          <small style="font-size:12px; opacity:0.8;">حجز ملاعب وماتشات</small>
+          <span>حساب لاعب (مجاني)</span>
+          <small style="font-size:12px; opacity:0.85;">دخول وحجز فوري بدون اشتراك</small>
         </button>
         <button class="role-btn" id="role-owner" onclick="setRole('owner')">
           <span>صاحب ملعب / أكاديمية</span>
-          <small style="font-size:12px; opacity:0.8;">لوحة التحكم والإدارة</small>
+          <small style="font-size:12px; opacity:0.85;">يتطلب توثيق البطاقة وتفعيل الإدارة</small>
         </button>
       </div>
 
-      <button class="google-btn" id="google-login-btn" onclick="MALAABX.startGoogleOAuth(activeRole)">
-        <span id="g-ico"></span>
-        <span>المتابعة باستخدام حساب Google</span>
-      </button>
+      <div id="status-banner" class="status-banner"></div>
 
-      <div class="divider">أو الدخول بالبريد / رقم الموبايل</div>
+      <!-- PLAYER PANEL (FREE & INSTANT) -->
+      <div id="player-panel">
+        <button class="google-btn" onclick="MALAABX.startGoogleOAuth('player')">
+          <span class="g-ico"></span>
+          <span>متابعة كلاعب بحساب Google</span>
+        </button>
+        <form id="player-form">
+          <div class="field"><label>اسمك</label><input id="pl-name" class="input" required placeholder="مثال: أحمد حسام"></div>
+          <div class="field"><label>رقم الموبايل</label><input id="pl-phone" class="input num" required placeholder="010xxxxxxxx"></div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">دخول فوري لبوابة الحجز (مجاناً)</button>
+        </form>
+        <div style="text-align:center; margin-top:12px;">
+          <a href="book.html" style="font-size:14px; color:var(--primary); font-weight:800;">أو تصفح واحجز كزائر مباشرة بدون تسجيل</a>
+        </div>
+      </div>
 
-      <form id="auth-form">
-        <div class="field">
-          <label>الاسم الكامل</label>
-          <input class="input" id="f-name" required placeholder="مثال: أحمد طارق">
+      <!-- OWNER PANEL (STRICT eKYC + SUPER ADMIN APPROVAL) -->
+      <div id="owner-panel" style="display:none;">
+        <div class="mode-switch">
+          <button type="button" class="mode-tab active" id="om-login" onclick="setOwnerMode('login')">تسجيل دخول (حساب مفعّل)</button>
+          <button type="button" class="mode-tab" id="om-reg" onclick="setOwnerMode('register')">طلب تسجيل ملعب جديد</button>
         </div>
-        <div class="field">
-          <label>رقم الموبايل أو البريد الإلكتروني</label>
-          <input class="input" id="f-email" required placeholder="010xxxxxxxx أو name@email.com">
-        </div>
-        <div class="field" id="venue-field" style="display:none;">
-          <label>اسم مجمع الملاعب / الأكاديمية</label>
-          <input class="input" id="f-venue" placeholder="مثال: أرينا بادل وكرة">
-        </div>
-        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">دخول فوري للحساب</button>
-      </form>
+
+        <button class="google-btn" onclick="MALAABX.startGoogleOAuth('owner')">
+          <span class="g-ico"></span>
+          <span>ربط حساب Google لصاحب الملعب</span>
+        </button>
+
+        <!-- Owner Login -->
+        <form id="owner-login-form">
+          <div class="field"><label>البريد الإلكتروني أو رقم الموبايل</label><input id="ol-email" class="input" required placeholder="owner@arena.eg"></div>
+          <div class="field"><label>كلمة المرور</label><input id="ol-pass" type="password" class="input" required placeholder="••••••"></div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">دخول لوحة تحكم صاحب الملعب</button>
+          <p style="font-size:12.5px; color:var(--text-dim); text-align:center; margin-top:10px;">لن يُسمح بالدخول إلا بعد موافقة وتفعيل السوبر أدمن لحسابك</p>
+        </form>
+
+        <!-- Owner Registration with Mandatory Front + Back ID -->
+        <form id="owner-reg-form" style="display:none;">
+          <div class="grid-2">
+            <div class="field"><label>اسم المالك بالكامل *</label><input id="or-owner" class="input" required placeholder="مثال: م. طارق حسن"></div>
+            <div class="field"><label>اسم مجمع الملاعب *</label><input id="or-venue" class="input" required placeholder="مثال: أرينا بادل"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>البريد الإلكتروني *</label><input id="or-email" type="email" class="input" required placeholder="name@domain.com"></div>
+            <div class="field"><label>رقم الواتساب *</label><input id="or-phone" class="input num" required placeholder="010xxxxxxxx"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>كلمة المرور *</label><input id="or-pass" type="password" class="input" required minlength="6" placeholder="6 أحرف على الأقل"></div>
+            <div class="field"><label>الباقة المطلوبة</label><select id="or-plan" class="select"><option value="monthly">شهري — 600 ج.م</option><option value="annual">سنوي — 6,000 ج.م</option></select></div>
+          </div>
+
+          <div class="kyc-box">
+            <div style="font-weight:900; font-size:14px; margin-bottom:10px; color:var(--primary);">توثيق الهوية الإجباري (تُراجع في السوبر أدمن قبل التفعيل)</div>
+            <div class="grid-2">
+              <div>
+                <label style="font-size:12.5px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:6px;">صورة البطاقة (الوجه الأمامي) *</label>
+                <input type="file" id="or-id-front" accept="image/*" class="input" style="padding:7px;" required>
+                <img id="prev-front" class="kyc-preview" alt="البطاقة وش">
+              </div>
+              <div>
+                <label style="font-size:12.5px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:6px;">صورة البطاقة (الوجه الخلفي) *</label>
+                <input type="file" id="or-id-back" accept="image/*" class="input" style="padding:7px;" required>
+                <img id="prev-back" class="kyc-preview" alt="البطاقة ضهر">
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">إرسال طلب التسجيل والتوثيق للمراجعة</button>
+        </form>
+      </div>
     </div>
   </main>
 
   <script src="malaabx-core.js"></script>
   <script>
     document.getElementById('nav-logo').innerHTML = MALAABX.ICO.logo;
-    document.getElementById('g-ico').innerHTML = MALAABX.ICO.google;
-    const syncTheme = () => {
-      document.getElementById('theme-btn').innerHTML = document.documentElement.getAttribute('data-theme') === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon;
-    };
-    syncTheme();
-    document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncTheme(); };
+    document.getElementById('dl-ico').innerHTML = MALAABX.ICO.download;
+    document.querySelectorAll('.g-ico').forEach(el => el.innerHTML = MALAABX.ICO.google);
+    const syncT = () => { document.getElementById('theme-btn').innerHTML = document.documentElement.getAttribute('data-theme') === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon; };
+    syncT(); document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncT(); };
 
-    let activeRole = new URLSearchParams(location.search).get('role') === 'owner' ? 'owner' : 'player';
+    let idFrontData = '', idBackData = '';
+    const qp = new URLSearchParams(location.search);
+    let activeRole = qp.get('role') === 'owner' ? 'owner' : 'player';
+
+    function showBanner(type, msg) {
+      const b = document.getElementById('status-banner');
+      b.className = 'status-banner ' + (type === 'pending' ? 'status-pending' : 'status-err');
+      b.textContent = msg;
+    }
+
     function setRole(r) {
       activeRole = r;
       document.getElementById('role-player').classList.toggle('active', r === 'player');
       document.getElementById('role-owner').classList.toggle('active', r === 'owner');
-      document.getElementById('venue-field').style.display = r === 'owner' ? 'flex' : 'none';
+      document.getElementById('player-panel').style.display = r === 'player' ? 'block' : 'none';
+      document.getElementById('owner-panel').style.display = r === 'owner' ? 'block' : 'none';
+      document.getElementById('status-banner').className = 'status-banner';
+    }
+    function setOwnerMode(m) {
+      document.getElementById('om-login').classList.toggle('active', m === 'login');
+      document.getElementById('om-reg').classList.toggle('active', m === 'register');
+      document.getElementById('owner-login-form').style.display = m === 'login' ? 'block' : 'none';
+      document.getElementById('owner-reg-form').style.display = m === 'register' ? 'block' : 'none';
     }
     setRole(activeRole);
+    if (qp.get('mode') === 'register') setOwnerMode('register');
 
-    // Handle real Google OAuth return
-    MALAABX.handleGoogleReturn().then(user => {
-      if (user) {
-        MALAABX.toast('تم تسجيل الدخول بحساب Google بنجاح');
-        setTimeout(() => { location.href = user.role === 'owner' ? 'owner.html' : 'book.html'; }, 500);
+    document.getElementById('or-id-front').addEventListener('change', async (e) => {
+      if (!e.target.files[0]) return;
+      idFrontData = await MALAABX.compressImage(e.target.files[0]);
+      const p = document.getElementById('prev-front'); p.src = idFrontData; p.style.display = 'block';
+    });
+    document.getElementById('or-id-back').addEventListener('change', async (e) => {
+      if (!e.target.files[0]) return;
+      idBackData = await MALAABX.compressImage(e.target.files[0]);
+      const p = document.getElementById('prev-back'); p.src = idBackData; p.style.display = 'block';
+    });
+
+    // Handle Google OAuth return
+    MALAABX.handleGoogleReturn().then(gUser => {
+      if (!gUser) return;
+      if (gUser.role === 'player') {
+        MALAABX.setSession({ ...gUser, role: 'player' });
+        location.href = 'book.html';
+      } else {
+        setRole('owner');
+        const s = MALAABX.load();
+        const found = s.tenants.find(t => t.email && t.email.toLowerCase() === gUser.email.toLowerCase());
+        if (found && found.status === 'active') {
+          MALAABX.setSession({ ...gUser, role: 'owner', tenantId: found.id, venueName: found.name });
+          location.href = 'owner.html';
+        } else if (found) {
+          showBanner('pending', 'حسابك مسجل بحساب Google ولكن ما زال قيد المراجعة والتفعيل من السوبر أدمن.');
+        } else {
+          setOwnerMode('register');
+          document.getElementById('or-owner').value = gUser.name;
+          document.getElementById('or-email').value = gUser.email;
+          showBanner('pending', 'تم ربط حساب Google! أكمل اسم الملعب وارفع صورة البطاقة (وش وضهر) لإرسال طلب التفعيل.');
+        }
       }
     });
 
-    document.getElementById('auth-form').onsubmit = (e) => {
+    // Player instant login
+    document.getElementById('player-form').onsubmit = (e) => {
       e.preventDefault();
-      const name = document.getElementById('f-name').value.trim();
-      const email = document.getElementById('f-email').value.trim();
-      const venueName = document.getElementById('f-venue').value.trim();
-      if (activeRole === 'owner' && venueName) {
-        const s = MALAABX.load();
-        s.venue.name = venueName;
-        MALAABX.save(s);
+      MALAABX.setSession({ name: document.getElementById('pl-name').value.trim(), phone: document.getElementById('pl-phone').value.trim(), role: 'player' });
+      location.href = 'book.html';
+    };
+
+    // Owner strict login (ONLY active approved accounts!)
+    document.getElementById('owner-login-form').onsubmit = (e) => {
+      e.preventDefault();
+      const iden = document.getElementById('ol-email').value.trim().toLowerCase();
+      const pass = document.getElementById('ol-pass').value;
+      const s = MALAABX.load();
+      const t = s.tenants.find(x => (x.email && x.email.toLowerCase() === iden) || x.phone === iden);
+      if (!t || (t.pass && t.pass !== pass)) {
+        return showBanner('err', 'بيانات الدخول غير صحيحة. تأكد من الإيميل وكلمة المرور أو سجّل طلب ملعب جديد.');
       }
-      MALAABX.setSession({ name, email, role: activeRole, provider: 'email', loginAt: new Date().toISOString() });
-      location.href = activeRole === 'owner' ? 'owner.html' : 'book.html';
+      if (t.status === 'pending') {
+        return showBanner('pending', 'حسابك قيد المراجعة الأمنية والتحقق من البطاقة — لا يمكن الدخول قبل تفعيل السوبر أدمن لحسابك.');
+      }
+      if (t.status !== 'active') {
+        return showBanner('err', 'هذا الحساب موقوف حالياً من الإدارة. يرجى التواصل مع الدعم لتجديد الاشتراك.');
+      }
+      MALAABX.setSession({ name: t.owner, email: t.email, phone: t.phone, role: 'owner', tenantId: t.id, venueName: t.name });
+      location.href = 'owner.html';
+    };
+
+    // Owner registration with mandatory ID Front + Back
+    document.getElementById('owner-reg-form').onsubmit = (e) => {
+      e.preventDefault();
+      if (!idFrontData || !idBackData) {
+        return showBanner('err', 'يجب رفع صورة البطاقة (الوجه الأمامي والخلفي) قبل إرسال الطلب.');
+      }
+      const s = MALAABX.load();
+      const plan = document.getElementById('or-plan').value;
+      const newTenant = {
+        id: 'T-' + Date.now().toString().slice(-4),
+        name: document.getElementById('or-venue').value.trim(),
+        owner: document.getElementById('or-owner').value.trim(),
+        email: document.getElementById('or-email').value.trim().toLowerCase(),
+        phone: document.getElementById('or-phone').value.trim(),
+        pass: document.getElementById('or-pass').value,
+        plan,
+        price: plan === 'annual' ? 6000 : 600,
+        status: 'pending',
+        expiresAt: MALAABX.todayIso(plan === 'annual' ? 365 : 30),
+        courtsCount: 2,
+        idFront: idFrontData,
+        idBack: idBackData,
+        createdAt: MALAABX.todayIso(0),
+      };
+      s.tenants.unshift(newTenant);
+      MALAABX.save(s);
+      setOwnerMode('login');
+      showBanner('pending', 'تم إرسال طلبك وصور البطاقة بنجاح! حسابك الآن قيد المراجعة — سيتم تفعيله من السوبر أدمن خلال 24-72 ساعة.');
+      MALAABX.toast('تم استلام طلب التوثيق بنجاح');
     };
   </script>
 </body>
