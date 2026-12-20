@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بوابة حجز اللاعبين — MalaabX</title>
+  <link rel="stylesheet" href="malaabx.css">
+  <style>
+    .book-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+    .tab-pill {
+      padding: 10px 18px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text-muted); font-weight: 800; font-size: 14.5px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.16s;
+    }
+    .tab-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 8px 22px rgba(16,185,129,0.28); }
+    .booking-layout { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 22px; align-items: start; }
+    .date-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+    .date-btn {
+      padding: 10px 6px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: var(--bg-2); color: var(--text); cursor: pointer; text-align: center;
+      transition: all 0.15s;
+    }
+    .date-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .date-btn small { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    .date-btn strong { font-size: 16px; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .court-card {
+      padding: 15px 16px; border-radius: 14px; border: 1.5px solid var(--border);
+      background: var(--bg-2); cursor: pointer; transition: all 0.16s;
+    }
+    .court-card.active { border-color: var(--primary); background: var(--primary-soft); }
+    .slots-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .slot-btn {
+      padding: 11px 8px; border-radius: 11px; border: 1.5px solid var(--border);
+      background: var(--bg-2); color: var(--text); cursor: pointer; text-align: center;
+      transition: all 0.15s;
+    }
+    .slot-btn:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-1px); }
+    .slot-btn.selected { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .slot-btn.booked { background: var(--danger-soft); border-color: rgba(239,68,68,0.28); color: var(--danger); cursor: not-allowed; opacity: 0.72; }
+    .slot-btn.peak:not(.selected):not(.booked) { border-color: rgba(245,158,11,0.4); }
+    .addon-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 11px; background: var(--bg-2); border: 1px solid var(--border);
+      cursor: pointer; margin-bottom: 8px;
+    }
+    .addon-row.checked { border-color: var(--primary); background: var(--primary-soft); }
+    .summary-sticky { position: sticky; top: 86px; }
+    .sum-line { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14.5px; color: var(--text-muted); }
+    .sum-total { display: flex; justify-content: space-between; padding: 13px 0; margin-top: 8px; border-top: 1.5px dashed var(--border-strong); font-size: 20px; font-weight: 900; }
+    @media (max-width: 980px) {
+      .booking-layout { grid-template-columns: 1fr; }
+      .summary-sticky { position: static; }
+      .slots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .date-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="mx-nav">
+    <div class="mx-nav-in">
+      <a href="index.html" class="mx-brand">
+        <div class="mx-brand-mark" id="nav-logo"></div>
+        <div class="latin">Malaab<span>X</span></div>
+      </a>
+      <div class="mx-nav-actions">
+        <span class="badge badge-primary" id="wallet-chip">المحفظة: 250 ج.م • 420 نقطة</span>
+        <button class="btn btn-ghost btn-icon" id="theme-btn"></button>
+        <a href="auth.html" class="btn btn-outline btn-sm" id="user-chip">تسجيل الدخول</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:26px 24px 70px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:20px;">
+      <div>
+        <span class="badge badge-primary" id="venue-city-badge">القاهرة الجديدة</span>
+        <h1 style="font-size:30px; font-weight:900; margin-top:6px;" id="venue-title">أرينا بادل وكرة — التجمع الخامس</h1>
+        <p style="color:var(--text-muted); font-size:14.5px;" id="venue-addr"></p>
+      </div>
+      <div class="book-tabs" style="margin-bottom:0;">
+        <button class="tab-pill active" id="tab-book" onclick="switchPortalTab('book')">حجز ملعب فوري</button>
+        <button class="tab-pill" id="tab-matches" onclick="switchPortalTab('matches')">ماتشات مفتوحة (ابحث عن لاعبين)</button>
+        <button class="tab-pill" id="tab-my" onclick="switchPortalTab('my')">حجوزاتي وتذاكر QR</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: INSTANT COURT BOOKING -->
+    <section id="sec-book" class="booking-layout">
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <!-- Filters -->
+        <div class="card-flat">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <h2 style="font-size:18px; font-weight:900;">1. اختر نوع الرياضة والملعب</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="filter-sport" class="select" style="width:auto; padding:8px 12px;" onchange="renderCourts()">
+                <option value="all">كل الرياضات</option>
+                <option value="football5">كرة خماسية (5×5)</option>
+                <option value="football7">كرة سباعية (7×7)</option>
+                <option value="padel">بادل (Padel)</option>
+              </select>
+              <select id="filter-city" class="select" style="width:auto; padding:8px 12px;" onchange="renderCourts()">
+                <option value="all">كل المناطق</option>
+                <option value="القاهرة الجديدة">القاهرة الجديدة</option>
+                <option value="الشيخ زايد">الشيخ زايد</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" id="courts-list"></div>
+        </div>
+
+        <!-- 7-Day Calendar & Slots -->
+        <div class="card-flat">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <h2 style="font-size:18px; font-weight:900;">2. اختر اليوم والساعة والمدة</h2>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span style="font-size:13px; color:var(--text-muted); font-weight:700;">المدة:</span>
+              <select id="sel-duration" class="select" style="width:auto; padding:7px 12px;" onchange="updateSummary()">
+                <option value="1">ساعة واحدة</option>
+                <option value="1.5">ساعة ونصف</option>
+                <option value="2">ساعتين</option>
+              </select>
+            </div>
+          </div>
+          <div class="date-strip" id="date-strip"></div>
+          <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--text-muted); margin-bottom:12px; font-weight:700;">
+            <span>أخضر: متاح (صباحي)</span>
+            <span style="color:var(--amber);">إطار ذهبي: وقت ذروة مسائي</span>
+            <span style="color:var(--danger);">أحمر: محجوز</span>
+          </div>
+          <div class="slots-grid" id="slots-grid"></div>
+        </div>
+
+        <!-- Equipment & Match Add-ons -->
+        <div class="card-flat">
+          <h2 style="font-size:18px; font-weight:900; margin-bottom:12px;">3. إضافات وأدوات الماتش (اختياري)</h2>
+          <div id="addons-list"></div>
+          <label style="display:flex; align-items:center; gap:10px; margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--accent-soft); border:1px solid rgba(14,165,233,0.3); cursor:pointer;">
+            <input type="checkbox" id="chk-recurring" onchange="updateSummary()">
+            <div>
+              <strong style="font-size:14.5px;">حجز أسبوعي ثابت (4 أسابيع متتالية)</strong>
+              <div style="font-size:12.5px; color:var(--text-muted);">اضمن نفس الملعب ونفس الساعة كل أسبوع تلقائياً بخصم إضافي 5%</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Sticky Checkout & Split Bill -->
+      <aside class="card summary-sticky">
+        <h2 style="font-size:20px; font-weight:900; margin-bottom:14px;">ملخص الحجز وتقسيم الحساب</h2>
+        <div id="sel-info" style="padding:12px 14px; border-radius:12px; background:var(--bg-2); border:1px solid var(--border); margin-bottom:14px; font-size:14px;"></div>
+
+        <div class="grid-2">
+          <div class="field"><label>اسم الكابتن *</label><input id="p-name" class="input" placeholder="الاسم بالكامل"></div>
+          <div class="field"><label>رقم الموبايل *</label><input id="p-phone" class="input num" placeholder="010xxxxxxxx"></div>
+        </div>
+
+        <!-- Promo Code -->
+        <div class="field">
+          <label>كود خصم (جرّب MALAAB10 أو MORNING50)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="p-promo" class="input latin" placeholder="أدخل الكود">
+            <button type="button" class="btn btn-outline" onclick="applyPromo()">تطبيق</button>
+          </div>
+        </div>
+
+        <!-- Split Bill Calculator -->
+        <div style="padding:14px; border-radius:14px; background:var(--bg-2); border:1px solid var(--border); margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:14px;">حاسبة تقسيم الحساب على الفريق</strong>
+            <span class="badge badge-primary num" id="split-per-player">0 ج.م / لاعب</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:13px; color:var(--text-muted);">عدد اللاعبين:</span>
+            <input type="range" id="p-players" min="2" max="22" value="10" style="flex:1; accent-color:var(--primary);" oninput="updateSummary()">
+            <strong class="num" id="p-players-lbl" style="min-width:34px; text-align:center;">10</strong>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%; margin-top:10px;" onclick="shareSplitWhatsApp()">إرسال نصيب كل لاعب على جروب واتساب</button>
+        </div>
+
+        <div class="sum-line"><span>إيجار الملعب</span><strong class="num" id="sum-court">0 ج.م</strong></div>
+        <div class="sum-line"><span>الأدوات والإضافات</span><strong class="num" id="sum-addons">0 ج.م</strong></div>
+        <div class="sum-line" id="sum-disc-row" style="display:none; color:var(--primary);"><span>الخصم</span><strong class="num" id="sum-disc">-0 ج.م</strong></div>
+        <div class="sum-total"><span>الإجمالي</span><span class="num" style="color:var(--primary);" id="sum-total">0 ج.م</span></div>
+        <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">العربون المطلوب لتأكيد الميعاد (<span id="dep-pct">30</span>%): <strong class="num" id="sum-dep" style="color:var(--amber);">0 ج.م</strong></div>
+
+        <button class="btn btn-primary btn-lg" style="width:100%;" onclick="confirmBooking()">تأكيد الحجز وإصدار تذكرة QR</button>
+      </aside>
+    </section>
+
+    <!-- TAB 2: OPEN MATCHES LOBBY -->
+    <section id="sec-matches" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h2 style="font-size:22px; font-weight:900;">ساحة الماتشات المفتوحة — ابحث عن لاعبين أو انضم لماتش</h2>
+          <p style="color:var(--text-muted); font-size:14px;">محتاج 2 أو 3 لاعيبة يكملوا فريقك؟ اعمل ماتش مفتوح أو انضم لماتش شغال النهاردة</p>
+        </div>
+        <button class="btn btn-primary" onclick="document.getElementById('open-match-modal').classList.add('open')">إنشاء ماتش مفتوح جديد</button>
+      </div>
+      <div class="grid-3" id="open-matches-grid"></div>
+    </section>
+
+    <!-- TAB 3: MY BOOKINGS & QR TICKETS -->
+    <section id="sec-my" style="display:none;">
+      <h2 style="font-size:22px; font-weight:900; margin-bottom:16px;">حجوزاتي وتذاكر الدخول (QR)</h2>
+      <div class="grid-3" id="my-bookings-grid"></div>
+    </section>
+  </main>
+
+  <!-- QR Ticket Modal -->
+  <div class="modal-bg" id="qr-modal">
+    <div class="modal-box" style="text-align:center;">
+      <div class="modal-head"><h3 style="font-weight:900;">تذكرة الحجز الإلكترونية (QR Pass)</h3><button class="btn btn-ghost btn-sm" onclick="document.getElementById('qr-modal').classList.remove('open')">إغلاق</button></div>
+      <div id="qr-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Create Open Match Modal -->
+  <div class="modal-bg" id="open-match-modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3 style="font-weight:900;">إنشاء ماتش مفتوح للبحث عن لاعبين</h3><button class="btn btn-ghost btn-sm" onclick="document.getElementById('open-match-modal').classList.remove('open')">إغلاق</button></div>
+      <div class="field"><label>اسمك (كابتن الماتش)</label><input id="om-host" class="input" placeholder="مثال: كريم شريف"></div>
+      <div class="grid-2">
+        <div class="field"><label>الملعب</label><select id="om-court" class="select"></select></div>
+        <div class="field"><label>المستوى</label><select id="om-level" class="select"><option>مبتدئ - متوسط</option><option>متوسط - قوي</option><option>مستوى احترافي</option></select></div>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>الساعة</label><input id="om-hour" type="number" min="8" max="23" value="21" class="input num"></div>
+        <div class="field"><label>عدد المطلوبين</label><input id="om-needed" type="number" min="1" max="10" value="3" class="input num"></div>
+        <div class="field"><label>حصة اللاعب (ج.م)</label><input id="om-price" type="number" value="40" class="input num"></div>
+      </div>
+      <div class="field"><label>ملاحظات للاعبين</label><input id="om-notes" class="input" placeholder="مثال: ماتش ودي محترم — مطلوب حارس و2 لاعيبة"></div>
+      <button class="btn btn-primary" style="width:100%;" onclick="createOpenMatch()">نشر الماتش المفتوح</button>
+    </div>
+  </div>
+
+  <script src="malaabx-core.js"></script>
+  <script>
+    let state = MALAABX.load();
+    let selectedCourtId = state.courts[0]?.id;
+    let selectedDate = MALAABX.todayIso(0);
+    let selectedHour = 18;
+    let selectedAddons = new Set();
+    let activePromo = null;
+
+    document.getElementById('nav-logo').innerHTML = MALAABX.ICO.logo;
+    const syncTheme = () => { document.getElementById('theme-btn').innerHTML = document.documentElement.getAttribute('data-theme') === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon; };
+    syncTheme();
+    document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncTheme(); };
+
+    const sess = MALAABX.getSession();
+    if (sess) {
+      document.getElementById('user-chip').textContent = sess.name;
+      document.getElementById('p-name').value = sess.name;
+    }
+
+    document.getElementById('venue-title').textContent = state.venue.name;
+    document.getElementById('venue-city-badge').textContent = state.venue.city;
+    document.getElementById('venue-addr').textContent = state.venue.address;
+    document.getElementById('dep-pct').textContent = state.venue.depositPct;
+    document.getElementById('wallet-chip').textContent = `المحفظة: ${state.playerWallet.balance} ج.م • ${state.playerWallet.points} نقطة`;
+
+    function switchPortalTab(t) {
+      ['book', 'matches', 'my'].forEach(k => {
+        document.getElementById('sec-' + k).style.display = k === t ? (k === 'book' ? 'grid' : 'block') : 'none';
+        document.getElementById('tab-' + k).classList.toggle('active', k === t);
+      });
+      if (t === 'matches') renderOpenMatches();
+      if (t === 'my') renderMyBookings();
+    }
+
+    function renderCourts() {
+      state = MALAABX.load();
+      const sp = document.getElementById('filter-sport').value;
+      const ct = document.getElementById('filter-city').value;
+      const list = state.courts.filter(c => c.active && (sp === 'all' || c.sport === sp) && (ct === 'all' || c.city === ct));
+      if (!list.find(c => c.id === selectedCourtId) && list[0]) selectedCourtId = list[0].id;
+      document.getElementById('courts-list').innerHTML = list.map(c => `
+        <div class="court-card ${c.id === selectedCourtId ? 'active' : ''}" onclick="selectCourt('${c.id}')">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:15.5px;">${c.name}</strong>
+            <span class="badge badge-primary">${MALAABX.sportLabel(c.sport)}</span>
+          </div>
+          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:8px;">${c.city} • ${c.surface}</div>
+          <div class="num" style="font-size:14px; font-weight:800; color:var(--primary);">صباحي ${c.offPeak} ج.م | ذروة ${c.peak} ج.م</div>
+        </div>
+      `).join('') || '<div style="color:var(--text-muted);">لا توجد ملاعب مطابقة للفلتر</div>';
+      document.getElementById('om-court').innerHTML = state.courts.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      renderSlots();
+      updateSummary();
+    }
+
+    function selectCourt(id) { selectedCourtId = id; renderCourts(); }
+
+    function renderDates() {
+      const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      let html = '';
+      for (let i = 0; i < 7; i++) {
+        const iso = MALAABX.todayIso(i);
+        const d = new Date(iso + 'T12:00:00');
+        html += `<button type="button" class="date-btn ${iso === selectedDate ? 'active' : ''}" onclick="selectDate('${iso}')">
+          <small>${i === 0 ? 'اليوم' : days[d.getDay()]}</small>
+          <strong>${d.getDate()}/${d.getMonth() + 1}</strong>
+        </button>`;
+      }
+      document.getElementById('date-strip').innerHTML = html;
+    }
+    function selectDate(iso) { selectedDate = iso; renderDates(); renderSlots(); updateSummary(); }
+
+    function renderSlots() {
+      const court = state.courts.find(c => c.id === selectedCourtId);
+      if (!court) return;
+      const bookedHours = new Set(state.bookings.filter(b => b.courtId === selectedCourtId && b.date === selectedDate && b.status !== 'cancelled').map(b => Number(b.hour)));
+      let html = '';
+      for (let h = 9; h <= 23; h++) {
+        const isPeak = h >= state.venue.peakStartHour;
+        const price = isPeak ? court.peak : court.offPeak;
+        const isBooked = bookedHours.has(h);
+        const cls = isBooked ? 'booked' : (selectedHour === h ? 'selected' : (isPeak ? 'peak' : ''));
+        const lbl = h > 12 ? `${h - 12}:00 م` : (h === 12 ? '12:00 ظ' : `${h}:00 ص`);
+        html += `<button type="button" class="slot-btn ${cls}" ${isBooked ? 'disabled' : `onclick="selectHour(${h})"`}>
+          <div style="font-weight:800; font-size:14px;">${lbl}</div>
+          <div class="num" style="font-size:12px; opacity:0.85;">${isBooked ? 'محجوز' : price + ' ج.م'}</div>
+        </button>`;
+      }
+      document.getElementById('slots-grid').innerHTML = html;
+    }
+    function selectHour(h) { selectedHour = h; renderSlots(); updateSummary(); }
+
+    function renderAddons() {
+      document.getElementById('addons-list').innerHTML = state.addons.map(a => `
+        <div class="addon-row ${selectedAddons.has(a.id) ? 'checked' : ''}" onclick="toggleAddon('${a.id}')">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <input type="checkbox" ${selectedAddons.has(a.id) ? 'checked' : ''} style="pointer-events:none;">
+            <strong style="font-size:14.5px;">${a.name}</strong>
+          </div>
+          <span class="num" style="font-weight:800; color:var(--primary);">+${a.price} ج.م</span>
+        </div>
+      `).join('');
+    }
+    function toggleAddon(id) {
+      if (selectedAddons.has(id)) selectedAddons.delete(id); else selectedAddons.add(id);
+      renderAddons(); updateSummary();
+    }
+
+    function applyPromo() {
+      const code = document.getElementById('p-promo').value.trim().toUpperCase();
+      const found = state.promos.find(p => p.code.toUpperCase() === code && p.active);
+      if (!found) { activePromo = null; MALAABX.toast('كود الخصم غير صالح أو منتهي'); }
+      else { activePromo = found; MALAABX.toast(`تم تطبيق كود الخصم ${found.code} بنجاح`); }
+      updateSummary();
+    }
+
+    function calcTotals() {
+      const court = state.courts.find(c => c.id === selectedCourtId) || state.courts[0];
+      const dur = Number(document.getElementById('sel-duration').value) || 1;
+      const isPeak = selectedHour >= state.venue.peakStartHour;
+      const hourly = isPeak ? court.peak : court.offPeak;
+      const rec = document.getElementById('chk-recurring').checked;
+      const courtCost = Math.round(hourly * dur);
+      let addonsCost = 0;
+      selectedAddons.forEach(id => { const a = state.addons.find(x => x.id === id); if (a) addonsCost += a.price; });
+      const subtotal = courtCost + addonsCost;
+      let discount = 0;
+      if (activePromo) discount += activePromo.type === 'pct' ? Math.round(subtotal * activePromo.value / 100) : activePromo.value;
+      if (rec) discount += Math.round(subtotal * 0.05);
+      const total = Math.max(0, subtotal - discount);
+      const deposit = Math.round(total * (state.venue.depositPct / 100));
+      return { court, dur, courtCost, addonsCost, subtotal, discount, total, deposit, rec };
+    }
+
+    function updateSummary() {
+      const c = calcTotals();
+      const players = Number(document.getElementById('p-players').value) || 10;
+      document.getElementById('p-players-lbl').textContent = players;
+      document.getElementById('split-per-player').textContent = `${Math.ceil(c.total / players)} ج.م / لاعب`;
+      const hrLbl = selectedHour > 12 ? `${selectedHour - 12}:00 م` : `${selectedHour}:00 ص`;
+      document.getElementById('sel-info').innerHTML = `
+        <strong>${c.court.name}</strong><br>
+        <span style="color:var(--text-muted);">التاريخ: ${selectedDate} • الساعة: ${hrLbl} • المدة: ${c.dur} ساعة ${c.rec ? '• حجز أسبوعي ثابت' : ''}</span>
+      `;
+      document.getElementById('sum-court').textContent = MALAABX.fmt(c.courtCost);
+      document.getElementById('sum-addons').textContent = MALAABX.fmt(c.addonsCost);
+      document.getElementById('sum-disc-row').style.display = c.discount > 0 ? 'flex' : 'none';
+      document.getElementById('sum-disc').textContent = '-' + MALAABX.fmt(c.discount);
+      document.getElementById('sum-total').textContent = MALAABX.fmt(c.total);
+      document.getElementById('sum-dep').textContent = MALAABX.fmt(c.deposit);
+    }
+
+    function shareSplitWhatsApp() {
+      const c = calcTotals();
+      const players = Number(document.getElementById('p-players').value) || 10;
+      const share = Math.ceil(c.total / players);
+      const msg = `حجز ماتش في ${state.venue.name}%0Aالملعب: ${c.court.name}%0Aالتاريخ: ${selectedDate} الساعة ${selectedHour}:00%0Aالإجمالي: ${c.total} ج.م على ${players} لاعب%0Aنصيب كل لاعب: ${share} ج.م`;
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function confirmBooking() {
+      const name = document.getElementById('p-name').value.trim();
+      const phone = document.getElementById('p-phone').value.trim();
+      if (!name || !phone) return MALAABX.toast('يرجى إدخال اسم الكابتن ورقم الموبايل');
+      const c = calcTotals();
+      const id = 'MX-' + Math.floor(1000 + Math.random() * 9000);
+      const bk = {
+        id, courtId: c.court.id, date: selectedDate, hour: selectedHour, duration: c.dur,
+        playerName: name, playerPhone: phone, players: Number(document.getElementById('p-players').value) || 10,
+        addons: Array.from(selectedAddons), subtotal: c.subtotal, discount: c.discount, total: c.total,
+        deposit: c.deposit, paid: c.deposit, status: 'confirmed', recurring: c.rec, source: 'online', createdAt: new Date().toISOString()
+      };
+      state.bookings.unshift(bk);
+      state.playerWallet.points += 50;
+      MALAABX.save(state);
+      document.getElementById('wallet-chip').textContent = `المحفظة: ${state.playerWallet.balance} ج.م • ${state.playerWallet.points} نقطة`;
+      renderSlots();
+      showTicket(bk);
+      MALAABX.toast('تم تأكيد الحجز بنجاح وإضافة 50 نقطة ولاء');
+    }
+
+    function showTicket(bk) {
+      const court = state.courts.find(c => c.id === bk.courtId);
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent('MALAABX:' + bk.id + ':' + bk.date + ':' + bk.hour)}`;
+      document.getElementById('qr-modal-body').innerHTML = `
+        <div style="padding:18px; border-radius:16px; background:var(--bg-2); border:1.5px solid var(--primary); margin-bottom:14px;">
+          <img src="${qrUrl}" alt="QR" style="width:170px; height:170px; border-radius:12px; background:#fff; padding:8px; margin-bottom:12px;">
+          <div class="num" style="font-size:22px; font-weight:900; color:var(--primary);">${bk.id}</div>
+          <div style="font-weight:800; font-size:16px; margin-top:4px;">${court?.name || ''}</div>
+          <div style="color:var(--text-muted); font-size:14px;">${bk.date} • الساعة ${bk.hour}:00 • ${bk.duration} ساعة</div>
+          <div style="margin-top:8px; font-size:14px;">الكابتن: <strong>${bk.playerName}</strong> • الإجمالي: <strong class="num">${MALAABX.fmt(bk.total)}</strong></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="window.print()">طباعة / حفظ التذكرة</button>
+      `;
+      document.getElementById('qr-modal').classList.add('open');
+    }
+
+    function renderOpenMatches() {
+      state = MALAABX.load();
+      document.getElementById('open-matches-grid').innerHTML = state.openMatches.map(m => {
+        const c = state.courts.find(x => x.id === m.courtId);
+        return `
+          <div class="card-flat" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="badge badge-primary">${c?.name || 'ملعب'}</span>
+              <span class="badge badge-amber">مطلوب ${m.needed} لاعب</span>
+            </div>
+            <div style="font-weight:900; font-size:16px;">كابتن ${m.host} • ${m.level}</div>
+            <div style="font-size:13.5px; color:var(--text-muted);">${m.date} الساعة ${m.hour}:00 • ${m.notes}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border);">
+              <div><strong class="num" style="color:var(--primary); font-size:17px;">${m.pricePerPlayer} ج.م</strong> <small style="color:var(--text-muted);">/ لاعب (${m.joined}/${m.max})</small></div>
+              <button class="btn btn-primary btn-sm" ${m.needed <= 0 ? 'disabled' : `onclick="joinOpenMatch('${m.id}')"`}>${m.needed <= 0 ? 'مكتمل' : 'انضم للماتش'}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function joinOpenMatch(id) {
+      const m = state.openMatches.find(x => x.id === id);
+      if (m && m.needed > 0) { m.needed -= 1; m.joined += 1; MALAABX.save(state); renderOpenMatches(); MALAABX.toast('تم حجز مكانك في الماتش المفتوح بنجاح'); }
+    }
+
+    function createOpenMatch() {
+      const host = document.getElementById('om-host').value.trim();
+      if (!host) return MALAABX.toast('أدخل اسم الكابتن');
+      const needed = Number(document.getElementById('om-needed').value) || 2;
+      state.openMatches.unshift({
+        id: 'OM-' + Date.now().toString().slice(-4),
+        courtId: document.getElementById('om-court').value,
+        date: selectedDate,
+        hour: Number(document.getElementById('om-hour').value) || 21,
+        host,
+        level: document.getElementById('om-level').value,
+        needed, joined: 10 - needed, max: 10,
+        pricePerPlayer: Number(document.getElementById('om-price').value) || 40,
+        notes: document.getElementById('om-notes').value.trim() || 'ماتش ودي مفتوح للجميع'
+      });
+      MALAABX.save(state);
+      document.getElementById('open-match-modal').classList.remove('open');
+      renderOpenMatches();
+      MALAABX.toast('تم نشر الماتش المفتوح بنجاح');
+    }
+
+    function renderMyBookings() {
+      state = MALAABX.load();
+      document.getElementById('my-bookings-grid').innerHTML = state.bookings.map(b => {
+        const c = state.courts.find(x => x.id === b.courtId);
+        return `
+          <div class="card-flat" style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong class="num" style="color:var(--primary);">${b.id}</strong>
+              <span class="badge ${b.status === 'cancelled' ? 'badge-danger' : 'badge-primary'}">${b.status === 'paid' ? 'مدفوع بالكامل' : b.status === 'cancelled' ? 'ملغي' : 'مؤكد بعربون'}</span>
+            </div>
+            <div style="font-weight:800;">${c?.name || ''}</div>
+            <div style="font-size:13.5px; color:var(--text-muted);">${b.date} • الساعة ${b.hour}:00 • ${b.duration} ساعة</div>
+            <div style="font-size:14px;">الإجمالي: <strong class="num">${MALAABX.fmt(b.total)}</strong></div>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <button class="btn btn-primary btn-sm" style="flex:1;" onclick='showTicket(${JSON.stringify(b).replace(/'/g, "&#39;")})'>عرض تذكرة QR</button>
+              ${b.status !== 'cancelled' ? `<button class="btn btn-danger btn-sm" onclick="cancelBooking('${b.id}')">إلغاء</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function cancelBooking(id) {
+      const b = state.bookings.find(x => x.id === id);
+      if (b) { b.status = 'cancelled'; MALAABX.save(state); renderMyBookings(); renderSlots(); MALAABX.toast('تم إلغاء الحجز وإعادة فتح الميعاد'); }
+    }
+
+    renderDates();
+    renderAddons();
+    renderCourts();
+  </script>
+</body>
+</html>
