@@ -3,8 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MalaabX Super Admin HQ</title>
+  <title>MalaabX Super Admin HQ — مراجعة البطاقات وتفعيل الملاعب</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="malaabx.css">
+  <style>
+    .kyc-thumb {
+      width: 66px; height: 42px; object-fit: cover; border-radius: 7px;
+      border: 1.5px solid var(--border-strong); cursor: zoom-in; transition: transform 0.15s;
+    }
+    .kyc-thumb:hover { transform: scale(1.08); border-color: var(--primary); }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 300; background: rgba(2,6,23,0.92);
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 92vw; max-height: 82vh; border-radius: 16px; border: 2px solid var(--primary); box-shadow: 0 25px 70px rgba(0,0,0,0.8); }
+  </style>
 </head>
 <body>
   <header class="mx-nav">
@@ -15,7 +30,6 @@
       </a>
       <div class="mx-nav-actions">
         <button class="btn btn-ghost btn-icon" id="theme-btn"></button>
-        <a href="owner.html" class="btn btn-outline btn-sm">لوحة الملاك</a>
         <a href="book.html" class="btn btn-outline btn-sm">بوابة اللاعبين</a>
       </div>
     </div>
@@ -23,8 +37,8 @@
 
   <main class="container" style="padding:32px 24px 64px;">
     <div id="hq-lock" class="card" style="max-width:420px; margin:60px auto; text-align:center;">
-      <h2 style="font-weight:900; margin-bottom:8px;">غرفة التحكم الرئيسية — MalaabX HQ</h2>
-      <p style="font-size:14px; color:var(--text-muted); margin-bottom:18px;">أدخل رمز السوبر أدمن لفتح إدارة الملاعب المشتركة والإيرادات</p>
+      <h2 style="font-weight:900; margin-bottom:8px;">غرفة السوبر أدمن — MalaabX HQ</h2>
+      <p style="font-size:14px; color:var(--text-muted); margin-bottom:18px;">مراجعة صور البطاقات وتفعيل حسابات أصحاب الملاعب</p>
       <input type="password" id="hq-pin" class="input num" style="text-align:center; font-size:20px; letter-spacing:4px; margin-bottom:14px;" placeholder="••••">
       <button class="btn btn-primary" style="width:100%;" onclick="unlockHQ()">دخول السوبر أدمن</button>
     </div>
@@ -32,10 +46,9 @@
     <div id="hq-app" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px;">
         <div>
-          <h1 style="font-size:28px; font-weight:900;">إدارة الملاعب والأكاديميات المشتركة</h1>
-          <p style="color:var(--text-muted); font-size:14.5px;">تفعيل وتجديد وإيقاف اشتراكات الملاعب لحظياً</p>
+          <h1 style="font-size:28px; font-weight:900;">مراجعة طلبات أصحاب الملاعب والبطاقات (eKYC)</h1>
+          <p style="color:var(--text-muted); font-size:14.5px;">اضغط على صورة البطاقة (وش أو ضهر) لتكبيرها ملء الشاشة قبل التفعيل</p>
         </div>
-        <button class="btn btn-primary" onclick="addTenantModal()">إضافة ملعب مشترك جديد</button>
       </div>
 
       <div class="grid-4" id="hq-kpis" style="margin-bottom:22px;"></div>
@@ -44,7 +57,7 @@
         <div class="table-wrap">
           <table class="mx-table">
             <thead>
-              <tr><th>المجمع الرياضي</th><th>المالك</th><th>الملاعب</th><th>الباقة</th><th>الانتهاء</th><th>الحالة</th><th>إجراءات</th></tr>
+              <tr><th>المجمع الرياضي</th><th>المالك وبيانات الدخول</th><th>صور البطاقة (وش / ضهر)</th><th>الباقة</th><th>الحالة</th><th>التحكم والتفعيل</th></tr>
             </thead>
             <tbody id="hq-tbody"></tbody>
           </table>
@@ -53,90 +66,82 @@
     </div>
   </main>
 
-  <div class="modal-bg" id="tenant-modal">
-    <div class="modal-box">
-      <div class="modal-head"><h3 style="font-weight:900;">إضافة مشترك جديد</h3><button class="btn btn-ghost btn-sm" onclick="closeModal()">إغلاق</button></div>
-      <div class="field"><label>اسم المجمع / الملعب</label><input id="t-name" class="input" placeholder="مثال: ستاديوم المعادي"></div>
-      <div class="grid-2">
-        <div class="field"><label>اسم المالك</label><input id="t-owner" class="input"></div>
-        <div class="field"><label>رقم الواتساب</label><input id="t-phone" class="input num" placeholder="010xxxxxxxx"></div>
-      </div>
-      <div class="grid-2">
-        <div class="field"><label>الباقة</label><select id="t-plan" class="select"><option value="monthly">شهري (600 ج.م)</option><option value="annual">سنوي (6,000 ج.م)</option></select></div>
-        <div class="field"><label>عدد الملاعب</label><input id="t-courts" type="number" class="input num" value="3"></div>
-      </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="saveTenant()">حفظ وتفعيل الاشتراك</button>
-    </div>
+  <!-- Full-Screen Zoom Lightbox for National IDs -->
+  <div class="lightbox" id="id-lightbox" onclick="this.classList.remove('open')">
+    <div id="lb-title" style="font-weight:900; font-size:18px; color:#fff;"></div>
+    <img id="lb-img" src="" alt="ID Full Zoom">
+    <button class="btn btn-outline btn-sm">إغلاق الصورة</button>
   </div>
 
   <script src="malaabx-core.js"></script>
   <script>
     document.getElementById('nav-logo').innerHTML = MALAABX.ICO.logo;
     const syncTheme = () => { document.getElementById('theme-btn').innerHTML = document.documentElement.getAttribute('data-theme') === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon; };
-    syncTheme();
-    document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncTheme(); };
+    syncTheme(); document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncTheme(); };
 
     function unlockHQ() {
       if (document.getElementById('hq-pin').value.trim() === '7474') {
         document.getElementById('hq-lock').style.display = 'none';
         document.getElementById('hq-app').style.display = 'block';
         renderHQ();
-      } else {
-        MALAABX.toast('رمز السوبر أدمن غير صحيح');
-      }
+      } else MALAABX.toast('رمز السوبر أدمن غير صحيح');
     }
     document.getElementById('hq-pin').addEventListener('keydown', e => { if (e.key === 'Enter') unlockHQ(); });
+
+    function zoomId(src, title) {
+      document.getElementById('lb-img').src = src;
+      document.getElementById('lb-title').textContent = title;
+      document.getElementById('id-lightbox').classList.add('open');
+    }
 
     function renderHQ() {
       const s = MALAABX.load();
       const active = s.tenants.filter(t => t.status === 'active');
+      const pending = s.tenants.filter(t => t.status === 'pending');
       const mrr = active.reduce((sum, t) => sum + (t.plan === 'annual' ? 500 : 600), 0);
-      const totalCourts = s.tenants.reduce((sum, t) => sum + Number(t.courtsCount || 0), 0);
       document.getElementById('hq-kpis').innerHTML = `
-        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">إجمالي المشتركين</div><div class="num" style="font-size:28px; font-weight:900;">${s.tenants.length}</div></div>
-        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">الاشتراكات النشطة</div><div class="num" style="font-size:28px; font-weight:900; color:var(--primary);">${active.length}</div></div>
-        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">إجمالي الملاعب المدارة</div><div class="num" style="font-size:28px; font-weight:900; color:var(--accent);">${totalCourts}</div></div>
-        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">الدخل الشهري المتكرر (MRR)</div><div class="num" style="font-size:28px; font-weight:900; color:var(--amber);">${MALAABX.fmt(mrr)}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">إجمالي أصحاب الملاعب</div><div class="num" style="font-size:28px; font-weight:900;">${s.tenants.length}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">بانتظار مراجعة البطاقة</div><div class="num" style="font-size:28px; font-weight:900; color:var(--amber);">${pending.length}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">الملاعب المفعّلة</div><div class="num" style="font-size:28px; font-weight:900; color:var(--primary);">${active.length}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">الإيراد الشهري (MRR)</div><div class="num" style="font-size:28px; font-weight:900; color:var(--accent);">${MALAABX.fmt(mrr)}</div></div>
       `;
       document.getElementById('hq-tbody').innerHTML = s.tenants.map(t => `
         <tr>
-          <td><strong>${t.name}</strong></td>
-          <td>${t.owner}<div class="num" style="font-size:12px; color:var(--text-dim);">${t.phone}</div></td>
-          <td class="num">${t.courtsCount}</td>
+          <td><strong>${t.name}</strong><div style="font-size:12px; color:var(--text-dim);">انتهاء: ${t.expiresAt}</div></td>
+          <td>
+            <strong>${t.owner}</strong>
+            <div class="latin" style="font-size:12px; color:var(--text-muted);">${t.email || '-'} | Pass: ${t.pass || '-'}</div>
+            <div class="num" style="font-size:12px; color:var(--text-dim);">${t.phone}</div>
+          </td>
+          <td>
+            ${t.idFront || t.idBack ? `
+              <div style="display:flex; gap:6px; align-items:center;">
+                ${t.idFront ? `<img class="kyc-thumb" src="${t.idFront}" title="اضغط للتكبير — وش" onclick="zoomId(this.src, 'بطاقة ${t.owner} — الوجه الأمامي')">` : ''}
+                ${t.idBack ? `<img class="kyc-thumb" src="${t.idBack}" title="اضغط للتكبير — ضهر" onclick="zoomId(this.src, 'بطاقة ${t.owner} — الوجه الخلفي')">` : ''}
+              </div>
+            ` : '<span class="badge badge-amber">حساب مبدئي (بدون صور)</span>'}
+          </td>
           <td>${t.plan === 'annual' ? 'سنوي (6,000)' : 'شهري (600)'}</td>
-          <td class="num">${t.expiresAt}</td>
-          <td><span class="badge ${t.status === 'active' ? 'badge-primary' : t.status === 'pending' ? 'badge-amber' : 'badge-danger'}">${t.status === 'active' ? 'نشط' : t.status === 'pending' ? 'بانتظار التفعيل' : 'موقوف'}</span></td>
+          <td><span class="badge ${t.status === 'active' ? 'badge-primary' : t.status === 'pending' ? 'badge-amber' : 'badge-danger'}">${t.status === 'active' ? 'مفعّل' : t.status === 'pending' ? 'قيد المراجعة' : 'موقوف'}</span></td>
           <td style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="toggleTenant('${t.id}')">${t.status === 'active' ? 'إيقاف' : 'تفعيل'}</button>
+            ${t.status !== 'active'
+              ? `<button class="btn btn-primary btn-sm" onclick="setTenantStatus('${t.id}','active')">تفعيل الحساب</button>`
+              : `<button class="btn btn-danger btn-sm" onclick="setTenantStatus('${t.id}','suspended')">إيقاف</button>`}
             <button class="btn btn-ghost btn-sm" onclick="renewTenant('${t.id}')">+30 يوم</button>
             <a class="btn btn-outline btn-sm" target="_blank" href="https://wa.me/2${t.phone}">واتساب</a>
           </td>
         </tr>
       `).join('');
     }
-    function toggleTenant(id) {
+    function setTenantStatus(id, st) {
       const s = MALAABX.load();
       const t = s.tenants.find(x => x.id === id);
-      if (t) { t.status = t.status === 'active' ? 'suspended' : 'active'; MALAABX.save(s); renderHQ(); MALAABX.toast('تم تحديث حالة الاشتراك'); }
+      if (t) { t.status = st; MALAABX.save(s); renderHQ(); MALAABX.toast(st === 'active' ? `تم تفعيل حساب ${t.owner} بنجاح` : 'تم إيقاف الحساب'); }
     }
     function renewTenant(id) {
       const s = MALAABX.load();
       const t = s.tenants.find(x => x.id === id);
       if (t) { t.expiresAt = MALAABX.todayIso(30); t.status = 'active'; MALAABX.save(s); renderHQ(); MALAABX.toast('تم تجديد الاشتراك 30 يوماً'); }
-    }
-    function addTenantModal() { document.getElementById('tenant-modal').classList.add('open'); }
-    function closeModal() { document.getElementById('tenant-modal').classList.remove('open'); }
-    function saveTenant() {
-      const name = document.getElementById('t-name').value.trim();
-      const owner = document.getElementById('t-owner').value.trim();
-      const phone = document.getElementById('t-phone').value.trim();
-      const plan = document.getElementById('t-plan').value;
-      const courtsCount = Number(document.getElementById('t-courts').value) || 2;
-      if (!name || !owner) return MALAABX.toast('أكمل اسم المجمع والمالك');
-      const s = MALAABX.load();
-      s.tenants.unshift({ id: 'T-' + Date.now().toString().slice(-4), name, owner, phone, plan, price: plan === 'annual' ? 6000 : 600, status: 'active', expiresAt: MALAABX.todayIso(plan === 'annual' ? 365 : 30), courtsCount });
-      MALAABX.save(s);
-      closeModal(); renderHQ(); MALAABX.toast('تمت إضافة وتفعيل الملعب بنجاح');
     }
   </script>
 </body>
