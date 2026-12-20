@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MalaabX Super Admin HQ</title>
+  <link rel="stylesheet" href="malaabx.css">
+</head>
+<body>
+  <header class="mx-nav">
+    <div class="mx-nav-in">
+      <a href="index.html" class="mx-brand">
+        <div class="mx-brand-mark" id="nav-logo"></div>
+        <div class="latin">Malaab<span>X</span> <small style="font-size:12px; color:var(--amber);">HQ</small></div>
+      </a>
+      <div class="mx-nav-actions">
+        <button class="btn btn-ghost btn-icon" id="theme-btn"></button>
+        <a href="owner.html" class="btn btn-outline btn-sm">لوحة الملاك</a>
+        <a href="book.html" class="btn btn-outline btn-sm">بوابة اللاعبين</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:32px 24px 64px;">
+    <div id="hq-lock" class="card" style="max-width:420px; margin:60px auto; text-align:center;">
+      <h2 style="font-weight:900; margin-bottom:8px;">غرفة التحكم الرئيسية — MalaabX HQ</h2>
+      <p style="font-size:14px; color:var(--text-muted); margin-bottom:18px;">أدخل رمز السوبر أدمن لفتح إدارة الملاعب المشتركة والإيرادات</p>
+      <input type="password" id="hq-pin" class="input num" style="text-align:center; font-size:20px; letter-spacing:4px; margin-bottom:14px;" placeholder="••••">
+      <button class="btn btn-primary" style="width:100%;" onclick="unlockHQ()">دخول السوبر أدمن</button>
+    </div>
+
+    <div id="hq-app" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px;">
+        <div>
+          <h1 style="font-size:28px; font-weight:900;">إدارة الملاعب والأكاديميات المشتركة</h1>
+          <p style="color:var(--text-muted); font-size:14.5px;">تفعيل وتجديد وإيقاف اشتراكات الملاعب لحظياً</p>
+        </div>
+        <button class="btn btn-primary" onclick="addTenantModal()">إضافة ملعب مشترك جديد</button>
+      </div>
+
+      <div class="grid-4" id="hq-kpis" style="margin-bottom:22px;"></div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="mx-table">
+            <thead>
+              <tr><th>المجمع الرياضي</th><th>المالك</th><th>الملاعب</th><th>الباقة</th><th>الانتهاء</th><th>الحالة</th><th>إجراءات</th></tr>
+            </thead>
+            <tbody id="hq-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-bg" id="tenant-modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3 style="font-weight:900;">إضافة مشترك جديد</h3><button class="btn btn-ghost btn-sm" onclick="closeModal()">إغلاق</button></div>
+      <div class="field"><label>اسم المجمع / الملعب</label><input id="t-name" class="input" placeholder="مثال: ستاديوم المعادي"></div>
+      <div class="grid-2">
+        <div class="field"><label>اسم المالك</label><input id="t-owner" class="input"></div>
+        <div class="field"><label>رقم الواتساب</label><input id="t-phone" class="input num" placeholder="010xxxxxxxx"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>الباقة</label><select id="t-plan" class="select"><option value="monthly">شهري (600 ج.م)</option><option value="annual">سنوي (6,000 ج.م)</option></select></div>
+        <div class="field"><label>عدد الملاعب</label><input id="t-courts" type="number" class="input num" value="3"></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveTenant()">حفظ وتفعيل الاشتراك</button>
+    </div>
+  </div>
+
+  <script src="malaabx-core.js"></script>
+  <script>
+    document.getElementById('nav-logo').innerHTML = MALAABX.ICO.logo;
+    const syncTheme = () => { document.getElementById('theme-btn').innerHTML = document.documentElement.getAttribute('data-theme') === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon; };
+    syncTheme();
+    document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncTheme(); };
+
+    function unlockHQ() {
+      if (document.getElementById('hq-pin').value.trim() === '7474') {
+        document.getElementById('hq-lock').style.display = 'none';
+        document.getElementById('hq-app').style.display = 'block';
+        renderHQ();
+      } else {
+        MALAABX.toast('رمز السوبر أدمن غير صحيح');
+      }
+    }
+    document.getElementById('hq-pin').addEventListener('keydown', e => { if (e.key === 'Enter') unlockHQ(); });
+
+    function renderHQ() {
+      const s = MALAABX.load();
+      const active = s.tenants.filter(t => t.status === 'active');
+      const mrr = active.reduce((sum, t) => sum + (t.plan === 'annual' ? 500 : 600), 0);
+      const totalCourts = s.tenants.reduce((sum, t) => sum + Number(t.courtsCount || 0), 0);
+      document.getElementById('hq-kpis').innerHTML = `
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">إجمالي المشتركين</div><div class="num" style="font-size:28px; font-weight:900;">${s.tenants.length}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">الاشتراكات النشطة</div><div class="num" style="font-size:28px; font-weight:900; color:var(--primary);">${active.length}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">إجمالي الملاعب المدارة</div><div class="num" style="font-size:28px; font-weight:900; color:var(--accent);">${totalCourts}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">الدخل الشهري المتكرر (MRR)</div><div class="num" style="font-size:28px; font-weight:900; color:var(--amber);">${MALAABX.fmt(mrr)}</div></div>
+      `;
+      document.getElementById('hq-tbody').innerHTML = s.tenants.map(t => `
+        <tr>
+          <td><strong>${t.name}</strong></td>
+          <td>${t.owner}<div class="num" style="font-size:12px; color:var(--text-dim);">${t.phone}</div></td>
+          <td class="num">${t.courtsCount}</td>
+          <td>${t.plan === 'annual' ? 'سنوي (6,000)' : 'شهري (600)'}</td>
+          <td class="num">${t.expiresAt}</td>
+          <td><span class="badge ${t.status === 'active' ? 'badge-primary' : t.status === 'pending' ? 'badge-amber' : 'badge-danger'}">${t.status === 'active' ? 'نشط' : t.status === 'pending' ? 'بانتظار التفعيل' : 'موقوف'}</span></td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="toggleTenant('${t.id}')">${t.status === 'active' ? 'إيقاف' : 'تفعيل'}</button>
+            <button class="btn btn-ghost btn-sm" onclick="renewTenant('${t.id}')">+30 يوم</button>
+            <a class="btn btn-outline btn-sm" target="_blank" href="https://wa.me/2${t.phone}">واتساب</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+    function toggleTenant(id) {
+      const s = MALAABX.load();
+      const t = s.tenants.find(x => x.id === id);
+      if (t) { t.status = t.status === 'active' ? 'suspended' : 'active'; MALAABX.save(s); renderHQ(); MALAABX.toast('تم تحديث حالة الاشتراك'); }
+    }
+    function renewTenant(id) {
+      const s = MALAABX.load();
+      const t = s.tenants.find(x => x.id === id);
+      if (t) { t.expiresAt = MALAABX.todayIso(30); t.status = 'active'; MALAABX.save(s); renderHQ(); MALAABX.toast('تم تجديد الاشتراك 30 يوماً'); }
+    }
+    function addTenantModal() { document.getElementById('tenant-modal').classList.add('open'); }
+    function closeModal() { document.getElementById('tenant-modal').classList.remove('open'); }
+    function saveTenant() {
+      const name = document.getElementById('t-name').value.trim();
+      const owner = document.getElementById('t-owner').value.trim();
+      const phone = document.getElementById('t-phone').value.trim();
+      const plan = document.getElementById('t-plan').value;
+      const courtsCount = Number(document.getElementById('t-courts').value) || 2;
+      if (!name || !owner) return MALAABX.toast('أكمل اسم المجمع والمالك');
+      const s = MALAABX.load();
+      s.tenants.unshift({ id: 'T-' + Date.now().toString().slice(-4), name, owner, phone, plan, price: plan === 'annual' ? 6000 : 600, status: 'active', expiresAt: MALAABX.todayIso(plan === 'annual' ? 365 : 30), courtsCount });
+      MALAABX.save(s);
+      closeModal(); renderHQ(); MALAABX.toast('تمت إضافة وتفعيل الملعب بنجاح');
+    }
+  </script>
+</body>
+</html>
