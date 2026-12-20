@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>لوحة تحكم صاحب الملعب — MalaabX Owner OS</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="malaabx.css">
   <style>
     .matrix-cell {
@@ -20,7 +22,20 @@
   </style>
 </head>
 <body>
-  <div class="dash-shell">
+  <!-- STRICT SUPER-ADMIN APPROVAL GATE FOR VENUE OWNERS -->
+  <div id="owner-gate-lock" style="display:none; min-height:100vh; place-items:center; padding:24px;">
+    <div class="card" style="max-width:490px; text-align:center;">
+      <div class="mx-brand-mark" style="margin:0 auto 16px;" id="gate-logo"></div>
+      <h1 style="font-size:24px; font-weight:900; margin-bottom:8px;">لوحة أصحاب الملاعب محمية بالتوثيق</h1>
+      <p id="gate-msg" style="color:var(--text-muted); font-size:14.5px; margin-bottom:20px;">لا يمكن الدخول إلى لوحة التحكم إلا بعد تسجيل حساب صاحب ملعب ورفع صورة البطاقة (وش وضهر) وموافقة وتفعيل السوبر أدمن.</p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a href="auth.html?role=owner" class="btn btn-primary">تسجيل الدخول / طلب تفعيل ملعب</a>
+        <a href="book.html" class="btn btn-outline">بوابة حجز اللاعبين (مجاناً)</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-shell" id="owner-app-shell">
     <aside class="dash-sidebar">
       <a href="index.html" class="mx-brand" style="padding:4px 8px 16px;">
         <div class="mx-brand-mark" id="side-logo"></div>
@@ -29,6 +44,7 @@
 
       <button class="dash-nav-item active" data-sec="overview" onclick="openSec('overview')"><span class="ico-slot" data-i="chart"></span>النظرة العامة والأرباح</button>
       <button class="dash-nav-item" data-sec="schedule" onclick="openSec('schedule')"><span class="ico-slot" data-i="calendar"></span>جدول المواعيد المباشر</button>
+      <button class="dash-nav-item" data-sec="fixed" onclick="openSec('fixed')"><span class="ico-slot" data-i="repeat"></span>الحجوزات الثابتة الأسبوعية</button>
       <button class="dash-nav-item" data-sec="courts" onclick="openSec('courts')"><span class="ico-slot" data-i="grid"></span>إدارة الملاعب والتسعير</button>
       <button class="dash-nav-item" data-sec="canteen" onclick="openSec('canteen')"><span class="ico-slot" data-i="coffee"></span>الكانتين وإيجار الأدوات</button>
       <button class="dash-nav-item" data-sec="promos" onclick="openSec('promos')"><span class="ico-slot" data-i="tag"></span>أكواد الخصم والعروض</button>
@@ -52,6 +68,8 @@
           <h1 style="font-size:26px; font-weight:900; margin-top:4px;" id="own-venue-name">أرينا بادل وكرة</h1>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm pwa-install-btn" onclick="MALAABX.installPwa()"><span id="own-dl-ico"></span>تثبيت التطبيق</button>
+          <button class="btn btn-ghost btn-sm" onclick="openOwnerNotifs()"><span id="own-bell-ico"></span>إشعارات (<span id="own-notif-cnt" class="num">0</span>)</button>
           <button class="btn btn-primary" onclick="openWalkinModal()">تسجيل حجز تليفون / ووك-إن</button>
           <button class="btn btn-outline" onclick="exportBookingsCsv()">تصدير Excel / CSV</button>
         </div>
@@ -89,6 +107,33 @@
           </div>
           <div class="table-wrap">
             <table class="mx-table" id="sched-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2.5 FIXED WEEKLY RECURRING BOOKINGS (LOCK & RELEASE!) -->
+      <section id="sec-fixed" class="own-sec" style="display:none;">
+        <div class="card-flat" style="margin-bottom:18px;">
+          <h2 style="font-size:20px; font-weight:900; margin-bottom:6px;">تثبيت حجز أسبوعي ثابت (يتقفل تلقائياً على الموقع لكل الأسابيع)</h2>
+          <p style="font-size:13.5px; color:var(--text-muted); margin-bottom:14px;">مثال: لو فريق بيلعب كل يوم إثنين الساعة 8 مساءً ثبته هنا — وأول ما يبطلوا ييجوا اضغط "إلغاء التثبيت" عشان الميعاد يرجع مفتوح فوراً ويبعت إشعار للاعبين!</p>
+          <div class="grid-4" style="align-items:end;">
+            <div class="field" style="margin:0;"><label>الملعب</label><select id="fx-court" class="select"></select></div>
+            <div class="field" style="margin:0;"><label>اليوم من الأسبوع</label><select id="fx-day" class="select"><option value="6">كل سبت</option><option value="0">كل أحد</option><option value="1" selected>كل إثنين</option><option value="2">كل ثلاثاء</option><option value="3">كل أربعاء</option><option value="4">كل خميس</option><option value="5">كل جمعة</option></select></div>
+            <div class="field" style="margin:0;"><label>الساعة (9 - 23)</label><input id="fx-hour" type="number" min="9" max="23" value="20" class="input num"></div>
+            <div class="field" style="margin:0;"><label>اسم الفريق / الكابتن</label><input id="fx-team" class="input" placeholder="مثال: فريق كابتن طارق"></div>
+          </div>
+          <div class="grid-3" style="margin-top:12px; align-items:end;">
+            <div class="field" style="margin:0;"><label>موبايل الكابتن</label><input id="fx-phone" class="input num" placeholder="010xxxxxxxx"></div>
+            <div class="field" style="margin:0;"><label>السعر المتفق عليه (ج.م)</label><input id="fx-price" type="number" class="input num" value="320"></div>
+            <button class="btn btn-primary" onclick="addFixedSlot()">تثبيت الميعاد أسبوعياً</button>
+          </div>
+        </div>
+        <div class="card-flat">
+          <div class="table-wrap">
+            <table class="mx-table">
+              <thead><tr><th>الملعب</th><th>اليوم والساعة</th><th>الفريق / الكابتن</th><th>السعر</th><th>الإجراء</th></tr></thead>
+              <tbody id="fixed-tbody"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -194,6 +239,15 @@
     </main>
   </div>
 
+  <!-- Owner Notifications Modal -->
+  <div class="modal-bg" id="own-notif-modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3 style="font-weight:900;">إشعارات الحجوزات الجديدة</h3><button class="btn btn-ghost btn-sm" onclick="closeModals()">إغلاق</button></div>
+      <button class="btn btn-primary btn-sm" style="width:100%; margin-bottom:14px;" onclick="MALAABX.requestNotifications()">تفعيل إشعارات المتصفح والموبايل الفورية</button>
+      <div id="own-notif-list" style="display:flex; flex-direction:column; gap:9px;"></div>
+    </div>
+  </div>
+
   <!-- Walk-in Booking Modal -->
   <div class="modal-bg" id="walkin-modal">
     <div class="modal-box">
@@ -243,10 +297,41 @@
   <script>
     let state = MALAABX.load();
     document.getElementById('side-logo').innerHTML = MALAABX.ICO.logo;
+    document.getElementById('gate-logo').innerHTML = MALAABX.ICO.logo;
+    document.getElementById('own-dl-ico').innerHTML = MALAABX.ICO.download;
+    document.getElementById('own-bell-ico').innerHTML = MALAABX.ICO.bell;
     document.querySelectorAll('.ico-slot').forEach(el => { el.innerHTML = MALAABX.ICO[el.dataset.i] || ''; });
     document.getElementById('theme-btn').onclick = () => MALAABX.toggleTheme();
     document.getElementById('sched-date').value = MALAABX.todayIso(0);
     document.getElementById('w-date').value = MALAABX.todayIso(0);
+
+    // STRICT OWNER APPROVAL ENFORCEMENT
+    (function enforceOwnerGate() {
+      const sess = MALAABX.getSession();
+      const s = MALAABX.load();
+      const tenant = sess && sess.role === 'owner'
+        ? s.tenants.find(t => (sess.tenantId && t.id === sess.tenantId) || (sess.email && t.email === sess.email))
+        : null;
+      if (!tenant || tenant.status !== 'active') {
+        document.getElementById('owner-app-shell').style.display = 'none';
+        document.getElementById('owner-gate-lock').style.display = 'grid';
+        if (tenant && tenant.status === 'pending') {
+          document.getElementById('gate-msg').textContent = 'حسابك مسجل بنجاح وصور البطاقة وصلت للإدارة — يرجى انتظار تفعيل حسابك من لوحة السوبر أدمن للدخول.';
+        }
+      }
+    })();
+
+    function openOwnerNotifs() {
+      const s = MALAABX.load();
+      const list = (s.notifications || []).filter(n => n.target === 'owner');
+      document.getElementById('own-notif-list').innerHTML = list.map(n => `
+        <div style="padding:12px 14px; border-radius:12px; background:var(--bg-2); border:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between;"><strong>${n.title}</strong><small style="color:var(--text-dim);">${n.at}</small></div>
+          <div style="font-size:13.5px; color:var(--text-muted); margin-top:4px;">${n.body}</div>
+        </div>
+      `).join('') || '<div style="color:var(--text-muted); text-align:center;">لا توجد إشعارات جديدة</div>';
+      document.getElementById('own-notif-modal').classList.add('open');
+    }
 
     function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
 
@@ -302,11 +387,62 @@
       }).join('');
 
       renderSchedule();
+      renderFixedSlots();
       renderCourts();
       renderCanteen();
       renderPromos();
       renderFinance(bkRev + cantRev, expTot, netProfit);
       renderShareAndSettings();
+      document.getElementById('own-notif-cnt').textContent = (state.notifications || []).filter(n => n.target === 'owner').length;
+    }
+
+    function renderFixedSlots() {
+      document.getElementById('fx-court').innerHTML = state.courts.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      const list = (state.fixedSlots || []).filter(f => f.active);
+      document.getElementById('fixed-tbody').innerHTML = list.map(f => {
+        const c = state.courts.find(x => x.id === f.courtId);
+        const hrLbl = f.hour > 12 ? `${f.hour - 12}:00 م` : `${f.hour}:00 ص`;
+        return `<tr>
+          <td><strong>${c?.name || ''}</strong></td>
+          <td><span class="badge badge-amber">كل ${MALAABX.DAY_NAMES[f.dayOfWeek]} — ${hrLbl}</span></td>
+          <td>${f.teamName}<div class="num" style="font-size:12px; color:var(--text-dim);">${f.phone || ''}</div></td>
+          <td class="num" style="color:var(--primary); font-weight:800;">${MALAABX.fmt(f.price)}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="releaseFixedSlot('${f.id}')">إلغاء التثبيت وفتح الميعاد للجميع</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">لا توجد حجوزات ثابتة أسبوعياً حالياً</td></tr>';
+    }
+
+    function addFixedSlot() {
+      const teamName = document.getElementById('fx-team').value.trim();
+      if (!teamName) return MALAABX.toast('أدخل اسم الفريق أو الكابتن');
+      const f = {
+        id: 'FX-' + Date.now().toString().slice(-4),
+        courtId: document.getElementById('fx-court').value,
+        dayOfWeek: Number(document.getElementById('fx-day').value),
+        hour: Number(document.getElementById('fx-hour').value) || 20,
+        teamName,
+        phone: document.getElementById('fx-phone').value.trim(),
+        price: Number(document.getElementById('fx-price').value) || 320,
+        active: true,
+        createdAt: MALAABX.todayIso(0)
+      };
+      state.fixedSlots.unshift(f);
+      MALAABX.save(state);
+      document.getElementById('fx-team').value = '';
+      renderAll();
+      MALAABX.toast(`تم تثبيت الميعاد أسبوعياً كل ${MALAABX.DAY_NAMES[f.dayOfWeek]} الساعة ${f.hour}:00`);
+    }
+
+    function releaseFixedSlot(id) {
+      const f = (state.fixedSlots || []).find(x => x.id === id);
+      if (!f) return;
+      f.active = false;
+      const c = state.courts.find(x => x.id === f.courtId);
+      const hrLbl = f.hour > 12 ? `${f.hour - 12}:00 م` : `${f.hour}:00 ص`;
+      MALAABX.save(state);
+      MALAABX.pushNotification('player', 'ميعاد جديد فاضي الآن!', `تم فتح ميعاد كل ${MALAABX.DAY_NAMES[f.dayOfWeek]} الساعة ${hrLbl} في ${c?.name || 'الملعب'} — احجزه قبل غيرك!`);
+      renderAll();
+      MALAABX.toast('تم إلغاء التثبيت وفتح الميعاد على الموقع وإرسال إشعار للاعبين!');
     }
 
     function renderSchedule() {
@@ -318,8 +454,11 @@
         body += `<tr><td class="num" style="font-weight:800;">${lbl}</td>`;
         state.courts.forEach(c => {
           const bk = state.bookings.find(b => b.courtId === c.id && b.date === date && Number(b.hour) === h && b.status !== 'cancelled');
+          const fx = MALAABX.getFixedSlotMatch(state, c.id, date, h);
           if (bk) {
             body += `<td><div class="matrix-cell ${bk.status === 'paid' ? 'matrix-paid' : 'matrix-conf'}" onclick="openBkDetail('${bk.id}')">${bk.playerName} (${bk.status === 'paid' ? 'مدفوع' : 'عربون'})</div></td>`;
+          } else if (fx) {
+            body += `<td><div class="matrix-cell matrix-conf" onclick="openSec('fixed')">ثابت: ${fx.teamName}</div></td>`;
           } else {
             body += `<td><div class="matrix-cell matrix-free" onclick="openWalkinModal('${c.id}', ${h})">+ متاح</div></td>`;
           }
