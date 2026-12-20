@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تسجيل الدخول — MalaabX</title>
+  <link rel="stylesheet" href="malaabx.css">
+  <style>
+    .auth-wrap { min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 32px 16px; }
+    .auth-box { width: 100%; max-width: 470px; }
+    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .role-btn {
+      padding: 13px 12px; border-radius: 13px; border: 1.5px solid var(--border);
+      background: var(--bg-2); color: var(--text-muted); font-weight: 800; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; transition: all 0.16s;
+    }
+    .role-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--text-dim); font-size: 13px; font-weight: 700; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .google-btn {
+      width: 100%; background: var(--surface-2); border: 1.5px solid var(--border-strong); color: var(--text);
+      padding: 12px 16px; border-radius: 12px; font-weight: 800; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+    }
+    .google-btn:hover { border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="mx-nav">
+    <div class="mx-nav-in">
+      <a href="index.html" class="mx-brand">
+        <div class="mx-brand-mark" id="nav-logo"></div>
+        <div class="latin">Malaab<span>X</span></div>
+      </a>
+      <div class="mx-nav-actions">
+        <button class="btn btn-ghost btn-icon" id="theme-btn"></button>
+        <a href="index.html" class="btn btn-outline btn-sm">العودة للرئيسية</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-wrap">
+    <div class="card auth-box">
+      <div style="text-align:center; margin-bottom:22px;">
+        <h1 style="font-size:26px; font-weight:900; margin-bottom:6px;">تسجيل الدخول إلى MalaabX</h1>
+        <p style="font-size:14px; color:var(--text-muted);">اختر نوع حسابك للانتقال مباشرة إلى واجهتك المخصصة</p>
+      </div>
+
+      <div class="role-tabs">
+        <button class="role-btn active" id="role-player" onclick="setRole('player')">
+          <span>حساب لاعب</span>
+          <small style="font-size:12px; opacity:0.8;">حجز ملاعب وماتشات</small>
+        </button>
+        <button class="role-btn" id="role-owner" onclick="setRole('owner')">
+          <span>صاحب ملعب / أكاديمية</span>
+          <small style="font-size:12px; opacity:0.8;">لوحة التحكم والإدارة</small>
+        </button>
+      </div>
+
+      <button class="google-btn" id="google-login-btn" onclick="MALAABX.startGoogleOAuth(activeRole)">
+        <span id="g-ico"></span>
+        <span>المتابعة باستخدام حساب Google</span>
+      </button>
+
+      <div class="divider">أو الدخول بالبريد / رقم الموبايل</div>
+
+      <form id="auth-form">
+        <div class="field">
+          <label>الاسم الكامل</label>
+          <input class="input" id="f-name" required placeholder="مثال: أحمد طارق">
+        </div>
+        <div class="field">
+          <label>رقم الموبايل أو البريد الإلكتروني</label>
+          <input class="input" id="f-email" required placeholder="010xxxxxxxx أو name@email.com">
+        </div>
+        <div class="field" id="venue-field" style="display:none;">
+          <label>اسم مجمع الملاعب / الأكاديمية</label>
+          <input class="input" id="f-venue" placeholder="مثال: أرينا بادل وكرة">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">دخول فوري للحساب</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="malaabx-core.js"></script>
+  <script>
+    document.getElementById('nav-logo').innerHTML = MALAABX.ICO.logo;
+    document.getElementById('g-ico').innerHTML = MALAABX.ICO.google;
+    const syncTheme = () => {
+      document.getElementById('theme-btn').innerHTML = document.documentElement.getAttribute('data-theme') === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon;
+    };
+    syncTheme();
+    document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncTheme(); };
+
+    let activeRole = new URLSearchParams(location.search).get('role') === 'owner' ? 'owner' : 'player';
+    function setRole(r) {
+      activeRole = r;
+      document.getElementById('role-player').classList.toggle('active', r === 'player');
+      document.getElementById('role-owner').classList.toggle('active', r === 'owner');
+      document.getElementById('venue-field').style.display = r === 'owner' ? 'flex' : 'none';
+    }
+    setRole(activeRole);
+
+    // Handle real Google OAuth return
+    MALAABX.handleGoogleReturn().then(user => {
+      if (user) {
+        MALAABX.toast('تم تسجيل الدخول بحساب Google بنجاح');
+        setTimeout(() => { location.href = user.role === 'owner' ? 'owner.html' : 'book.html'; }, 500);
+      }
+    });
+
+    document.getElementById('auth-form').onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('f-name').value.trim();
+      const email = document.getElementById('f-email').value.trim();
+      const venueName = document.getElementById('f-venue').value.trim();
+      if (activeRole === 'owner' && venueName) {
+        const s = MALAABX.load();
+        s.venue.name = venueName;
+        MALAABX.save(s);
+      }
+      MALAABX.setSession({ name, email, role: activeRole, provider: 'email', loginAt: new Date().toISOString() });
+      location.href = activeRole === 'owner' ? 'owner.html' : 'book.html';
+    };
+  </script>
+</body>
+</html>
