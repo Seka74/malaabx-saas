@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MalaabX — منصة حجز وإدارة ملاعب الكرة والبادل الاحترافية</title>
+  <link rel="stylesheet" href="malaabx.css">
+  <style>
+    .hero {
+      position: relative; padding: 78px 0 64px; overflow: hidden;
+      background:
+        radial-gradient(ellipse 720px 420px at 80% 10%, rgba(16,185,129,0.16), transparent 65%),
+        radial-gradient(ellipse 680px 420px at 12% 85%, rgba(14,165,233,0.14), transparent 65%);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; }
+    .hero h1 { font-size: clamp(32px, 4.4vw, 54px); font-weight: 900; line-height: 1.18; margin: 16px 0 18px; }
+    .hero p { font-size: 17.5px; color: var(--text-muted); max-width: 600px; margin-bottom: 28px; }
+    .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
+    .stat-pill { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+    .stat-pill strong { display: block; font-size: 24px; color: var(--primary); font-family: 'Plus Jakarta Sans', sans-serif; }
+    .stat-pill span { font-size: 13px; color: var(--text-muted); font-weight: 700; }
+    .split-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; }
+    .portal-card {
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 20px; padding: 28px;
+      display: flex; flex-direction: column; gap: 14px; transition: transform 0.2s, border-color 0.2s;
+    }
+    .portal-card:hover { transform: translateY(-4px); border-color: var(--primary); }
+    .feat-list { list-style: none; display: flex; flex-direction: column; gap: 9px; margin: 6px 0 14px; }
+    .feat-list li { display: flex; align-items: center; gap: 9px; font-size: 14.5px; color: var(--text-muted); font-weight: 600; }
+    .feat-list li svg { color: var(--primary); flex-shrink: 0; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; gap: 24px; margin-top: 28px; }
+    .price-val { font-size: 42px; font-weight: 900; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--text); }
+    @media (max-width: 920px) {
+      .hero-grid, .split-cards, .pricing-grid { grid-template-columns: 1fr; }
+      .hero-stats { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="mx-nav">
+    <div class="mx-nav-in">
+      <a href="index.html" class="mx-brand">
+        <div class="mx-brand-mark" id="nav-logo"></div>
+        <div class="latin">Malaab<span>X</span></div>
+      </a>
+      <nav class="mx-links">
+        <a href="index.html" class="active">الرئيسية</a>
+        <a href="book.html">بوابة حجز اللاعبين</a>
+        <a href="#portals">نظام أصحاب الملاعب</a>
+        <a href="#pricing">الباقات والأسعار</a>
+      </nav>
+      <div class="mx-nav-actions">
+        <button class="btn btn-ghost btn-icon" id="theme-btn" title="تغيير المظهر"></button>
+        <a href="book.html" class="btn btn-outline">احجز ملعبك</a>
+        <a href="auth.html" class="btn btn-primary">تسجيل الدخول</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="badge badge-primary">منصة سحابية متكاملة لملاعب الكرة والبادل في مصر والخليج</span>
+        <h1>ودّع دفاتر الورق وحجوزات التليفون.. شغّل ملاعبك بنظام عالمي 24/7</h1>
+        <p>تجربة منفصلة واحترافية تماماً: بوابة حجز فورية للاعبين فيها تقسيم الحساب والبحث عن لاعبين واختيار الأدوات، ولوحة تحكم شاملة لصاحب الملعب فيها جدول المواعيد، التسعير الذروة، الكانتين، وصافي الربح لحظياً.</p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a href="book.html" class="btn btn-primary btn-lg">جرّب بوابة حجز اللاعبين</a>
+          <a href="owner.html" class="btn btn-outline btn-lg">لوحة تحكم صاحب الملعب</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-pill"><strong>0%</strong><span>تضارب مواعيد</span></div>
+          <div class="stat-pill"><strong>24/7</strong><span>حجز أونلاين تلقائي</span></div>
+          <div class="stat-pill"><strong>+38%</strong><span>زيادة إشغال الملاعب</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:26px; border-color:var(--border-strong);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+          <div>
+            <div style="font-size:13px; color:var(--text-muted); font-weight:700;">مواعيد اليوم المباشرة</div>
+            <div style="font-size:20px; font-weight:900;">أرينا بادل وكرة — التجمع</div>
+          </div>
+          <span class="badge badge-primary">مباشر الآن</span>
+        </div>
+        <div id="hero-live-courts" style="display:flex; flex-direction:column; gap:12px;"></div>
+        <a href="book.html" class="btn btn-primary" style="width:100%; margin-top:18px;">فتح جدول الحجز الكامل</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="portals" style="padding:64px 0;">
+    <div class="container">
+      <div style="text-align:center; max-width:720px; margin:0 auto;">
+        <span class="badge badge-accent">واجهتان مستقلتان 100%</span>
+        <h2 style="font-size:34px; font-weight:900; margin-top:10px;">واجهة فخمة للاعبين.. ولوحة قيادة جبارة لصاحب الملعب</h2>
+      </div>
+      <div class="split-cards">
+        <div class="portal-card">
+          <span class="badge badge-primary" style="width:fit-content;">بوابة اللاعبين (Customer Portal)</span>
+          <h3 style="font-size:24px; font-weight:900;">تجربة حجز بمستوى Playtomic</h3>
+          <ul class="feat-list" id="player-feats"></ul>
+          <a href="book.html" class="btn btn-primary">الدخول لبوابة حجز اللاعبين</a>
+        </div>
+        <div class="portal-card">
+          <span class="badge badge-amber" style="width:fit-content;">لوحة صاحب الملعب (Venue Owner OS)</span>
+          <h3 style="font-size:24px; font-weight:900;">تحكم كامل في كل جنيه وساعة</h3>
+          <ul class="feat-list" id="owner-feats"></ul>
+          <a href="owner.html" class="btn btn-outline">الدخول للوحة تحكم صاحب الملعب</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" style="padding:56px 0 80px; background:var(--bg-2); border-top:1px solid var(--border);">
+    <div class="container">
+      <div style="text-align:center; max-width:640px; margin:0 auto;">
+        <span class="badge badge-primary">أسعار واضحة بدون عمولة على الحجوزات</span>
+        <h2 style="font-size:34px; font-weight:900; margin-top:10px;">اشترك وشغّل ملاعبك في 5 دقائق</h2>
+      </div>
+      <div class="pricing-grid">
+        <div class="card">
+          <span class="badge badge-accent">الباقة الشهرية</span>
+          <div style="margin:16px 0;"><span class="price-val">600</span> <span style="color:var(--text-muted); font-weight:800;">ج.م / شهرياً</span></div>
+          <p style="color:var(--text-muted); font-size:14.5px; margin-bottom:18px;">مناسبة لمجمعات الملاعب وملاعب البادل والأكاديميات — بدون عمولة على الحجوزات.</p>
+          <a href="auth.html?role=owner&plan=monthly" class="btn btn-outline" style="width:100%;">ابدأ الاشتراك الشهري</a>
+        </div>
+        <div class="card" style="border:2px solid var(--primary);">
+          <span class="badge badge-primary">الباقة السنوية — وفر شهرين مجاناً</span>
+          <div style="margin:16px 0;"><span class="price-val">6,000</span> <span style="color:var(--text-muted); font-weight:800;">ج.م / سنوياً</span></div>
+          <p style="color:var(--text-muted); font-size:14.5px; margin-bottom:18px;">تشمل عدد ملاعب غير محدود + الكانتين + الأكاديميات + دعم فني مباشر وتدريب فريقك.</p>
+          <a href="auth.html?role=owner&plan=annual" class="btn btn-primary" style="width:100%;">اشترك في الباقة السنوية</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer style="padding:28px 0; border-top:1px solid var(--border); color:var(--text-muted); font-size:14px;">
+    <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div><strong>MalaabX</strong> — أحد منتجات منظومة <strong>FOX Systems</strong></div>
+      <div style="display:flex; gap:18px;">
+        <a href="book.html">بوابة اللاعبين</a>
+        <a href="owner.html">لوحة الملاك</a>
+        <a href="auth.html">تسجيل الدخول</a>
+        <a href="hq.html" style="opacity:0.6;">الإدارة</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="malaabx-core.js"></script>
+  <script>
+    const S = MALAABX.load();
+    document.getElementById('nav-logo').innerHTML = MALAABX.ICO.logo;
+    const syncThemeBtn = () => {
+      const t = document.documentElement.getAttribute('data-theme');
+      document.getElementById('theme-btn').innerHTML = t === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon;
+    };
+    syncThemeBtn();
+    document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncThemeBtn(); };
+
+    document.getElementById('hero-live-courts').innerHTML = S.courts.slice(0, 3).map(c => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--bg-2); border:1px solid var(--border);">
+        <div>
+          <div style="font-weight:800; font-size:15px;">${c.name}</div>
+          <div style="font-size:12.5px; color:var(--text-muted);">${c.city} • ${c.surface}</div>
+        </div>
+        <div style="text-align:left;">
+          <div class="num" style="font-weight:900; color:var(--primary); font-size:15px;">${c.offPeak} - ${c.peak} ج.م</div>
+          <div style="font-size:11.5px; color:var(--text-dim);">صباحي / ذروة</div>
+        </div>
+      </div>
+    `).join('');
+
+    const pFeats = [
+      'فلترة فورية حسب المدينة ونوع الملعب (خماسي، سباعي، 11، بادل)',
+      'تقويم 7 أيام قدام + أسعار صباحي وذروة واضحة بدون مفاجآت',
+      'إضافات الماتش: كرة احترافية، مضارب بادل، مياه، تصوير فيديو HD',
+      'حاسبة تقسيم الحساب على الفريق + إرسال نصيب كل لاعب على واتساب',
+      'ساحة الماتشات المفتوحة (ابحث عن لاعبين يكملوا معاك الفريق)',
+      'حجز أسبوعي ثابت تلقائي + تذكرة QR فورية ومحفظة نقاط ولاء'
+    ];
+    const oFeats = [
+      'جدول مواعيد تفاعلي لكل الملاعب + تسجيل حجوزات التليفون والووك-إن',
+      'إدارة كاملة للملاعب + تسعير الذروة + قفل ساعات الصيانة بضغطة زر',
+      'نقطة بيع كانتين وإيجار مضارب مربوطة مباشرة بحساب كل حجز',
+      'متابعة العربون والمتبقي + إرسال تذكير واتساب جاهز قبل الماتش',
+      'أكواد خصم مخصصة + اشتراكات الأكاديميات والفرق الثابتة',
+      'سجل المصروفات وحساب صافي الربح الحقيقي + تصدير Excel/CSV'
+    ];
+    document.getElementById('player-feats').innerHTML = pFeats.map(f => `<li>${MALAABX.ICO.check}<span>${f}</span></li>`).join('');
+    document.getElementById('owner-feats').innerHTML = oFeats.map(f => `<li>${MALAABX.ICO.check}<span>${f}</span></li>`).join('');
+  </script>
+</body>
+</html>
