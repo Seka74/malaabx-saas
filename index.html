@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MalaabX — منصة حجز وإدارة ملاعب الكرة والبادل الاحترافية</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="malaabx.css">
   <style>
     .hero {
@@ -50,9 +52,10 @@
         <a href="#pricing">الباقات والأسعار</a>
       </nav>
       <div class="mx-nav-actions">
+        <button class="btn btn-outline btn-sm pwa-install-btn" onclick="MALAABX.installPwa()"><span id="dl-ico"></span>تثبيت التطبيق</button>
         <button class="btn btn-ghost btn-icon" id="theme-btn" title="تغيير المظهر"></button>
-        <a href="book.html" class="btn btn-outline">احجز ملعبك</a>
-        <a href="auth.html" class="btn btn-primary">تسجيل الدخول</a>
+        <a href="book.html" class="btn btn-primary">احجز ملعبك مجاناً</a>
+        <a href="auth.html?role=owner" class="btn btn-outline">دخول أصحاب الملاعب</a>
       </div>
     </div>
   </header>
@@ -150,6 +153,7 @@
   <script>
     const S = MALAABX.load();
     document.getElementById('nav-logo').innerHTML = MALAABX.ICO.logo;
+    document.getElementById('dl-ico').innerHTML = MALAABX.ICO.download;
     const syncThemeBtn = () => {
       const t = document.documentElement.getAttribute('data-theme');
       document.getElementById('theme-btn').innerHTML = t === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon;
