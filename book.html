@@ -83,7 +83,8 @@
       </div>
       <div class="book-tabs" style="margin-bottom:0;">
         <button class="tab-pill active" id="tab-book" onclick="switchPortalTab('book')">حجز ملعب فوري</button>
-        <button class="tab-pill" id="tab-matches" onclick="switchPortalTab('matches')">ماتشات مفتوحة (ابحث عن لاعبين)</button>
+        <button class="tab-pill" id="tab-matches" onclick="switchPortalTab('matches')">ماتشات مفتوحة</button>
+        <button class="tab-pill" id="tab-tourn" onclick="switchPortalTab('tourn')">البطولات والدورات</button>
         <button class="tab-pill" id="tab-my" onclick="switchPortalTab('my')">حجوزاتي وتذاكر QR</button>
       </div>
     </div>
@@ -185,8 +186,11 @@
         <div class="sum-line"><span>الأدوات والإضافات</span><strong class="num" id="sum-addons">0 ج.م</strong></div>
         <div class="sum-line" id="sum-disc-row" style="display:none; color:var(--primary);"><span>الخصم</span><strong class="num" id="sum-disc">-0 ج.م</strong></div>
         <div class="sum-total"><span>الإجمالي</span><span class="num" style="color:var(--primary);" id="sum-total">0 ج.م</span></div>
-        <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">العربون المطلوب لتأكيد الميعاد (<span id="dep-pct">30</span>%): <strong class="num" id="sum-dep" style="color:var(--amber);">0 ج.م</strong></div>
-
+        <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">العربون المطلوب لتأكيد الميعاد (<span id="dep-pct">30</span>%): <strong class="num" id="sum-dep" style="color:var(--amber);">0 ج.م</strong></div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>إيصال تحويل العربون (InstaPay / محفظة — اختياري)</label>
+          <input type="file" id="p-receipt" accept="image/*" class="input" style="padding:7px;">
+        </div>
         <button class="btn btn-primary btn-lg" style="width:100%;" onclick="confirmBooking()">تأكيد الحجز وإصدار تذكرة QR</button>
       </aside>
     </section>
@@ -201,6 +205,15 @@
         <button class="btn btn-primary" onclick="document.getElementById('open-match-modal').classList.add('open')">إنشاء ماتش مفتوح جديد</button>
       </div>
       <div class="grid-3" id="open-matches-grid"></div>
+    </section>
+
+    <!-- TAB 2.5: TOURNAMENTS & LEAGUES -->
+    <section id="sec-tourn" style="display:none;">
+      <div style="margin-bottom:18px;">
+        <h2 style="font-size:22px; font-weight:900;">البطولات والدورات المفتوحة للتسجيل</h2>
+        <p style="color:var(--text-muted); font-size:14px;">سجّل فريقك في الدورات الرمضانية وبطولات البادل وتابع جدول النقاط والجوائز</p>
+      </div>
+      <div class="grid-2" id="tourn-grid"></div>
     </section>
 
     <!-- TAB 3: MY BOOKINGS & QR TICKETS -->
@@ -292,12 +305,43 @@
     document.getElementById('wallet-chip').textContent = `المحفظة: ${state.playerWallet.balance} ج.م • ${state.playerWallet.points} نقطة`;
 
     function switchPortalTab(t) {
-      ['book', 'matches', 'my'].forEach(k => {
+      ['book', 'matches', 'tourn', 'my'].forEach(k => {
         document.getElementById('sec-' + k).style.display = k === t ? (k === 'book' ? 'grid' : 'block') : 'none';
         document.getElementById('tab-' + k).classList.toggle('active', k === t);
       });
       if (t === 'matches') renderOpenMatches();
+      if (t === 'tourn') renderTournaments();
       if (t === 'my') renderMyBookings();
+    }
+    function renderTournaments() {
+      state = MALAABX.load();
+      document.getElementById('tourn-grid').innerHTML = (state.tournaments || []).map(tr => `
+        <div class="card-flat" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge badge-primary">${tr.sport}</span>
+            <span class="badge badge-amber">جائزة المركز الأول: ${tr.prize}</span>
+          </div>
+          <h3 style="font-size:20px; font-weight:900;">${tr.name}</h3>
+          <div style="font-size:13.5px; color:var(--text-muted);">البداية: ${tr.date} • رسوم الاشتراك: <strong class="num">${tr.entryFee} ج.م / فريق</strong> • الفرق المسجلة: <strong class="num">${tr.registered}/${tr.maxTeams}</strong></div>
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <input id="tn-${tr.id}" class="input" placeholder="اكتب اسم فريقك للتسجيل...">
+            <button class="btn btn-primary" onclick="joinTournament('${tr.id}')">تسجيل الفريق</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function joinTournament(id) {
+      const inp = document.getElementById('tn-' + id);
+      const tname = inp?.value.trim();
+      if (!tname) return MALAABX.toast('اكتب اسم فريقك أولاً');
+      const tr = state.tournaments.find(x => x.id === id);
+      if (tr && tr.registered < tr.maxTeams) {
+        tr.registered += 1; tr.teams.push(tname);
+        MALAABX.save(state);
+        MALAABX.pushNotification('owner', 'تسجيل فريق جديد في بطولة!', `فريق "${tname}" سجّل في ${tr.name}`);
+        renderTournaments();
+        MALAABX.toast(`تم تسجيل فريق "${tname}" في البطولة بنجاح!`);
+      }
     }
 
     function renderCourts() {
