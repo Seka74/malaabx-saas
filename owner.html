@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم صاحب الملعب — MalaabX Owner OS</title>
+  <link rel="stylesheet" href="malaabx.css">
+  <style>
+    .matrix-cell {
+      padding: 8px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 800;
+      cursor: pointer; text-align: center; transition: all 0.15s; border: 1px solid var(--border);
+    }
+    .matrix-free { background: var(--bg-2); color: var(--text-dim); }
+    .matrix-free:hover { border-color: var(--primary); color: var(--primary); }
+    .matrix-paid { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .matrix-conf { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+    .bar-chart { display: flex; align-items: flex-end; gap: 12px; height: 170px; padding-top: 16px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+    .bar-fill { width: 100%; max-width: 44px; border-radius: 9px 9px 3px 3px; background: linear-gradient(180deg, var(--primary), var(--accent)); transition: height 0.3s; }
+  </style>
+</head>
+<body>
+  <div class="dash-shell">
+    <aside class="dash-sidebar">
+      <a href="index.html" class="mx-brand" style="padding:4px 8px 16px;">
+        <div class="mx-brand-mark" id="side-logo"></div>
+        <div class="latin">Malaab<span>X</span> <small style="font-size:11px; color:var(--text-muted); display:block;">Owner OS</small></div>
+      </a>
+
+      <button class="dash-nav-item active" data-sec="overview" onclick="openSec('overview')"><span class="ico-slot" data-i="chart"></span>النظرة العامة والأرباح</button>
+      <button class="dash-nav-item" data-sec="schedule" onclick="openSec('schedule')"><span class="ico-slot" data-i="calendar"></span>جدول المواعيد المباشر</button>
+      <button class="dash-nav-item" data-sec="courts" onclick="openSec('courts')"><span class="ico-slot" data-i="grid"></span>إدارة الملاعب والتسعير</button>
+      <button class="dash-nav-item" data-sec="canteen" onclick="openSec('canteen')"><span class="ico-slot" data-i="coffee"></span>الكانتين وإيجار الأدوات</button>
+      <button class="dash-nav-item" data-sec="promos" onclick="openSec('promos')"><span class="ico-slot" data-i="tag"></span>أكواد الخصم والعروض</button>
+      <button class="dash-nav-item" data-sec="finance" onclick="openSec('finance')"><span class="ico-slot" data-i="wallet"></span>المصروفات وصافي الربح</button>
+      <button class="dash-nav-item" data-sec="share" onclick="openSec('share')"><span class="ico-slot" data-i="qr"></span>رابط الحجز وبوستر QR</button>
+      <button class="dash-nav-item" data-sec="settings" onclick="openSec('settings')"><span class="ico-slot" data-i="settings"></span>إعدادات المنشأة</button>
+
+      <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
+        <a href="book.html" target="_blank" class="btn btn-outline btn-sm" style="width:100%;">معاينة بوابة اللاعبين</a>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost btn-sm" style="flex:1;" id="theme-btn">تبديل المظهر</button>
+          <a href="auth.html" class="btn btn-danger btn-sm">خروج</a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="dash-main">
+      <div class="dash-topbar">
+        <div>
+          <span class="badge badge-primary">لوحة تحكم صاحب الملعب — مستقلة 100%</span>
+          <h1 style="font-size:26px; font-weight:900; margin-top:4px;" id="own-venue-name">أرينا بادل وكرة</h1>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openWalkinModal()">تسجيل حجز تليفون / ووك-إن</button>
+          <button class="btn btn-outline" onclick="exportBookingsCsv()">تصدير Excel / CSV</button>
+        </div>
+      </div>
+
+      <!-- 1. OVERVIEW -->
+      <section id="sec-overview" class="own-sec">
+        <div class="grid-4" id="own-kpis" style="margin-bottom:22px;"></div>
+        <div class="grid-2">
+          <div class="card-flat">
+            <h3 style="font-weight:900; margin-bottom:10px;">إيرادات آخر 7 أيام</h3>
+            <div class="bar-chart" id="rev-chart"></div>
+          </div>
+          <div class="card-flat">
+            <h3 style="font-weight:900; margin-bottom:12px;">أحدث الحجوزات الواردة</h3>
+            <div class="table-wrap">
+              <table class="mx-table">
+                <thead><tr><th>الكود</th><th>اللاعب</th><th>الملعب</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+                <tbody id="recent-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. LIVE SCHEDULE MATRIX -->
+      <section id="sec-schedule" class="own-sec" style="display:none;">
+        <div class="card-flat">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <div>
+              <h2 style="font-size:20px; font-weight:900;">جدول المواعيد التفاعلي (اضغط على أي خانة للحجز أو التحصيل)</h2>
+              <p style="font-size:13.5px; color:var(--text-muted);">أخضر: مدفوع بالكامل • ذهبي: مؤكد بعربون • رمادي: متاح للحجز الفوري</p>
+            </div>
+            <input type="date" id="sched-date" class="input num" style="width:auto;" onchange="renderSchedule()">
+          </div>
+          <div class="table-wrap">
+            <table class="mx-table" id="sched-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. COURTS & DYNAMIC PRICING -->
+      <section id="sec-courts" class="own-sec" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+          <h2 style="font-size:21px; font-weight:900;">إدارة الملاعب والتسعير الديناميكي (صباحي / ذروة)</h2>
+          <button class="btn btn-primary" onclick="document.getElementById('court-modal').classList.add('open')">إضافة ملعب جديد</button>
+        </div>
+        <div class="grid-2" id="own-courts-grid"></div>
+      </section>
+
+      <!-- 4. CANTEEN & EQUIPMENT POS -->
+      <section id="sec-canteen" class="own-sec" style="display:none;">
+        <div class="grid-2">
+          <div class="card-flat">
+            <h2 style="font-size:19px; font-weight:900; margin-bottom:14px;">نقطة بيع الكانتين والمضارب السريعة</h2>
+            <div style="display:flex; flex-direction:column; gap:10px;" id="canteen-items"></div>
+          </div>
+          <div class="card-flat">
+            <h2 style="font-size:19px; font-weight:900; margin-bottom:14px;">مبيعات الكانتين اليوم</h2>
+            <div class="table-wrap">
+              <table class="mx-table">
+                <thead><tr><th>الصنف</th><th>الكمية</th><th>الإجمالي</th></tr></thead>
+                <tbody id="canteen-log"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. PROMO CODES -->
+      <section id="sec-promos" class="own-sec" style="display:none;">
+        <div class="card-flat" style="margin-bottom:18px;">
+          <h2 style="font-size:19px; font-weight:900; margin-bottom:14px;">إنشاء كود خصم جديد (يشتغل فوراً على بوابة اللاعبين)</h2>
+          <div class="grid-4" style="align-items:end;">
+            <div class="field" style="margin:0;"><label>الكود</label><input id="pr-code" class="input latin" placeholder="VIP20"></div>
+            <div class="field" style="margin:0;"><label>النوع</label><select id="pr-type" class="select"><option value="pct">نسبة مئوية %</option><option value="fixed">مبلغ ثابت ج.م</option></select></div>
+            <div class="field" style="margin:0;"><label>القيمة</label><input id="pr-val" type="number" class="input num" value="15"></div>
+            <button class="btn btn-primary" onclick="addPromo()">حفظ الكود</button>
+          </div>
+        </div>
+        <div class="card-flat">
+          <div class="table-wrap"><table class="mx-table"><thead><tr><th>الكود</th><th>الخصم</th><th>مرات الاستخدام</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="promos-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 6. FINANCE & EXPENSES -->
+      <section id="sec-finance" class="own-sec" style="display:none;">
+        <div class="grid-3" id="fin-kpis" style="margin-bottom:18px;"></div>
+        <div class="card-flat" style="margin-bottom:18px;">
+          <h3 style="font-weight:900; margin-bottom:12px;">تسجيل مصروف جديد (كهرباء، صيانة، عمالة)</h3>
+          <div class="grid-4" style="align-items:end;">
+            <div class="field" style="margin:0;"><label>البند</label><select id="ex-cat" class="select"><option>كهرباء وكشافات</option><option>صيانة نجيل وملاعب</option><option>رواتب عمال</option><option>مشتريات كانتين</option><option>إيجار ومرافق</option></select></div>
+            <div class="field" style="margin:0;"><label>المبلغ (ج.م)</label><input id="ex-amt" type="number" class="input num" placeholder="300"></div>
+            <div class="field" style="margin:0;"><label>الوصف</label><input id="ex-desc" class="input" placeholder="تفاصيل المصروف"></div>
+            <button class="btn btn-primary" onclick="addExpense()">تسجيل المصروف</button>
+          </div>
+        </div>
+        <div class="card-flat">
+          <div class="table-wrap"><table class="mx-table"><thead><tr><th>التاريخ</th><th>البند</th><th>الوصف</th><th>المبلغ</th></tr></thead><tbody id="exp-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 7. SHARE LINK & QR POSTER -->
+      <section id="sec-share" class="own-sec" style="display:none;">
+        <div class="grid-2">
+          <div class="card-flat">
+            <h2 style="font-size:20px; font-weight:900; margin-bottom:10px;">رابط الحجز المباشر لملاعبك</h2>
+            <p style="font-size:14px; color:var(--text-muted); margin-bottom:14px;">ابعت اللينك ده في البايو على إنستجرام أو جروبات الواتساب عشان اللاعبين يحجزوا أونلاين 24 ساعة</p>
+            <input id="share-url-inp" class="input latin" readonly style="margin-bottom:12px;">
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-primary" onclick="copyShareUrl()">نسخ الرابط</button>
+              <a href="book.html" target="_blank" class="btn btn-outline">فتح الرابط الآن</a>
+            </div>
+          </div>
+          <div class="card-flat" style="text-align:center;">
+            <h3 style="font-weight:900; margin-bottom:10px;">بوستر QR للطباعة على بوابة الملعب</h3>
+            <img id="venue-qr-img" alt="Venue QR" style="width:190px; height:190px; background:#fff; padding:10px; border-radius:14px; margin-bottom:12px;">
+            <div><button class="btn btn-outline btn-sm" onclick="window.print()">طباعة البوستر</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. VENUE SETTINGS -->
+      <section id="sec-settings" class="own-sec" style="display:none;">
+        <div class="card-flat" style="max-width:680px;">
+          <h2 style="font-size:20px; font-weight:900; margin-bottom:16px;">إعدادات المنشأة وسياسات الحجز</h2>
+          <div class="grid-2">
+            <div class="field"><label>اسم المجمع الرياضي</label><input id="set-vname" class="input"></div>
+            <div class="field"><label>المدينة / المنطقة</label><input id="set-vcity" class="input"></div>
+          </div>
+          <div class="field"><label>العنوان التفصيلي</label><input id="set-vaddr" class="input"></div>
+          <div class="grid-3">
+            <div class="field"><label>نسبة العربون (%)</label><input id="set-dep" type="number" class="input num"></div>
+            <div class="field"><label>بداية وقت الذروة (ساعة 24)</label><input id="set-peak" type="number" class="input num"></div>
+            <div class="field"><label>مهلة الإلغاء (ساعات)</label><input id="set-cancel" type="number" class="input num"></div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Walk-in Booking Modal -->
+  <div class="modal-bg" id="walkin-modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3 style="font-weight:900;">تسجيل حجز تليفون / ووك-إن</h3><button class="btn btn-ghost btn-sm" onclick="closeModals()">إغلاق</button></div>
+      <div class="grid-2">
+        <div class="field"><label>الملعب</label><select id="w-court" class="select"></select></div>
+        <div class="field"><label>التاريخ</label><input id="w-date" type="date" class="input num"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>الساعة (9 - 23)</label><input id="w-hour" type="number" min="9" max="23" value="19" class="input num"></div>
+        <div class="field"><label>الحالة</label><select id="w-status" class="select"><option value="paid">مدفوع بالكامل</option><option value="confirmed">مؤكد بعربون</option></select></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>اسم العميل</label><input id="w-name" class="input" placeholder="كابتن محمد"></div>
+        <div class="field"><label>الموبايل</label><input id="w-phone" class="input num" placeholder="010xxxxxxxx"></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveWalkin()">تأكيد الحجز في الجدول</button>
+    </div>
+  </div>
+
+  <!-- Add Court Modal -->
+  <div class="modal-bg" id="court-modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3 style="font-weight:900;">إضافة ملعب جديد</h3><button class="btn btn-ghost btn-sm" onclick="closeModals()">إغلاق</button></div>
+      <div class="field"><label>اسم الملعب</label><input id="nc-name" class="input" placeholder="مثال: بادل بانورامي 3"></div>
+      <div class="grid-2">
+        <div class="field"><label>نوع الرياضة</label><select id="nc-sport" class="select"><option value="football5">كرة خماسية (5×5)</option><option value="football7">كرة سباعية (7×7)</option><option value="padel">بادل (Padel)</option></select></div>
+        <div class="field"><label>الأرضية</label><input id="nc-surface" class="input" value="نجيل صناعي FIFA"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>سعر الساعة الصباحي (ج.م)</label><input id="nc-off" type="number" class="input num" value="250"></div>
+        <div class="field"><label>سعر الساعة الذروة (ج.م)</label><input id="nc-peak" type="number" class="input num" value="380"></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveCourt()">حفظ الملعب</button>
+    </div>
+  </div>
+
+  <!-- Booking Detail Modal -->
+  <div class="modal-bg" id="bk-detail-modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3 style="font-weight:900;">إدارة وتحصيل الحجز</h3><button class="btn btn-ghost btn-sm" onclick="closeModals()">إغلاق</button></div>
+      <div id="bk-detail-body"></div>
+    </div>
+  </div>
+
+  <script src="malaabx-core.js"></script>
+  <script>
+    let state = MALAABX.load();
+    document.getElementById('side-logo').innerHTML = MALAABX.ICO.logo;
+    document.querySelectorAll('.ico-slot').forEach(el => { el.innerHTML = MALAABX.ICO[el.dataset.i] || ''; });
+    document.getElementById('theme-btn').onclick = () => MALAABX.toggleTheme();
+    document.getElementById('sched-date').value = MALAABX.todayIso(0);
+    document.getElementById('w-date').value = MALAABX.todayIso(0);
+
+    function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+
+    function openSec(sec) {
+      document.querySelectorAll('.own-sec').forEach(s => s.style.display = 'none');
+      document.getElementById('sec-' + sec).style.display = 'block';
+      document.querySelectorAll('.dash-nav-item').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+      renderAll();
+    }
+
+    function renderAll() {
+      state = MALAABX.load();
+      document.getElementById('own-venue-name').textContent = state.venue.name;
+      const activeBks = state.bookings.filter(b => b.status !== 'cancelled');
+      const bkRev = activeBks.reduce((s, b) => s + Number(b.paid || 0), 0);
+      const pendingBal = activeBks.reduce((s, b) => s + Math.max(0, Number(b.total || 0) - Number(b.paid || 0)), 0);
+      const cantRev = state.canteenSales.reduce((s, c) => s + Number(c.total || 0), 0);
+      const expTot = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const netProfit = (bkRev + cantRev) - expTot;
+
+      document.getElementById('own-kpis').innerHTML = `
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">إيرادات الحجوزات المحصلة</div><div class="num" style="font-size:26px; font-weight:900; color:var(--primary);">${MALAABX.fmt(bkRev)}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">متبقي تحصيل (أرصدة عربون)</div><div class="num" style="font-size:26px; font-weight:900; color:var(--amber);">${MALAABX.fmt(pendingBal)}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">مبيعات الكانتين والأدوات</div><div class="num" style="font-size:26px; font-weight:900; color:var(--accent);">${MALAABX.fmt(cantRev)}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">صافي الربح بعد المصروفات</div><div class="num" style="font-size:26px; font-weight:900; color:${netProfit >= 0 ? 'var(--primary)' : 'var(--danger)'};">${MALAABX.fmt(netProfit)}</div></div>
+      `;
+
+      // 7-day chart
+      const bars = [
+        { l: 'السبت', v: 2400 }, { l: 'الأحد', v: 1850 }, { l: 'الإثنين', v: 2100 },
+        { l: 'الثلاثاء', v: 2750 }, { l: 'الأربعاء', v: 3100 }, { l: 'الخميس', v: 4200 },
+        { l: 'اليوم', v: Math.max(1200, bkRev + cantRev) }
+      ];
+      const maxV = Math.max(...bars.map(b => b.v));
+      document.getElementById('rev-chart').innerHTML = bars.map(b => `
+        <div class="bar-col">
+          <small class="num" style="font-size:11px; color:var(--text-muted);">${b.v}</small>
+          <div class="bar-fill" style="height:${Math.round((b.v / maxV) * 100)}%;"></div>
+          <span style="font-size:12px; color:var(--text-muted); font-weight:700;">${b.l}</span>
+        </div>
+      `).join('');
+
+      // Recent table
+      document.getElementById('recent-tbody').innerHTML = state.bookings.slice(0, 6).map(b => {
+        const c = state.courts.find(x => x.id === b.courtId);
+        return `<tr>
+          <td class="num"><strong>${b.id}</strong></td>
+          <td>${b.playerName}</td>
+          <td>${c?.name || ''}</td>
+          <td class="num">${MALAABX.fmt(b.total)}</td>
+          <td><span class="badge ${b.status === 'paid' ? 'badge-primary' : b.status === 'cancelled' ? 'badge-danger' : 'badge-amber'}">${b.status === 'paid' ? 'مدفوع' : b.status === 'cancelled' ? 'ملغي' : 'عربون'}</span></td>
+        </tr>`;
+      }).join('');
+
+      renderSchedule();
+      renderCourts();
+      renderCanteen();
+      renderPromos();
+      renderFinance(bkRev + cantRev, expTot, netProfit);
+      renderShareAndSettings();
+    }
+
+    function renderSchedule() {
+      const date = document.getElementById('sched-date').value || MALAABX.todayIso(0);
+      let head = '<thead><tr><th>الساعة</th>' + state.courts.map(c => `<th>${c.name}</th>`).join('') + '</tr></thead>';
+      let body = '<tbody>';
+      for (let h = 12; h <= 23; h++) {
+        const lbl = h > 12 ? `${h - 12}:00 م` : '12:00 ظ';
+        body += `<tr><td class="num" style="font-weight:800;">${lbl}</td>`;
+        state.courts.forEach(c => {
+          const bk = state.bookings.find(b => b.courtId === c.id && b.date === date && Number(b.hour) === h && b.status !== 'cancelled');
+          if (bk) {
+            body += `<td><div class="matrix-cell ${bk.status === 'paid' ? 'matrix-paid' : 'matrix-conf'}" onclick="openBkDetail('${bk.id}')">${bk.playerName} (${bk.status === 'paid' ? 'مدفوع' : 'عربون'})</div></td>`;
+          } else {
+            body += `<td><div class="matrix-cell matrix-free" onclick="openWalkinModal('${c.id}', ${h})">+ متاح</div></td>`;
+          }
+        });
+        body += '</tr>';
+      }
+      body += '</tbody>';
+      document.getElementById('sched-table').innerHTML = head + body;
+    }
+
+    function openBkDetail(id) {
+      const b = state.bookings.find(x => x.id === id);
+      if (!b) return;
+      const c = state.courts.find(x => x.id === b.courtId);
+      const rem = Math.max(0, b.total - b.paid);
+      document.getElementById('bk-detail-body').innerHTML = `
+        <div style="padding:14px; border-radius:12px; background:var(--bg-2); margin-bottom:14px;">
+          <div class="num" style="font-size:18px; font-weight:900; color:var(--primary);">${b.id}</div>
+          <div><strong>${b.playerName}</strong> — <span class="num">${b.playerPhone}</span></div>
+          <div style="font-size:13.5px; color:var(--text-muted);">${c?.name || ''} • ${b.date} الساعة ${b.hour}:00</div>
+          <div style="margin-top:8px;">الإجمالي: <strong class="num">${MALAABX.fmt(b.total)}</strong> | المدفوع: <strong class="num" style="color:var(--primary);">${MALAABX.fmt(b.paid)}</strong> | المتبقي: <strong class="num" style="color:var(--amber);">${MALAABX.fmt(rem)}</strong></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${rem > 0 ? `<button class="btn btn-primary" style="flex:1;" onclick="markPaid('${b.id}')">تحصيل المتبقي وتقفيل الحجز</button>` : ''}
+          <a class="btn btn-outline" target="_blank" href="https://wa.me/2${b.playerPhone}?text=${encodeURIComponent('تذكير بحجزك اليوم في ' + state.venue.name + ' الساعة ' + b.hour + ':00')}">تذكير واتساب</a>
+          <button class="btn btn-danger" onclick="cancelBk('${b.id}')">إلغاء الحجز</button>
+        </div>
+      `;
+      document.getElementById('bk-detail-modal').classList.add('open');
+    }
+    function markPaid(id) { const b = state.bookings.find(x => x.id === id); if (b) { b.paid = b.total; b.status = 'paid'; MALAABX.save(state); closeModals(); renderAll(); MALAABX.toast('تم تحصيل كامل المبلغ'); } }
+    function cancelBk(id) { const b = state.bookings.find(x => x.id === id); if (b) { b.status = 'cancelled'; MALAABX.save(state); closeModals(); renderAll(); MALAABX.toast('تم إلغاء الحجز'); } }
+
+    function openWalkinModal(courtId, hour) {
+      document.getElementById('w-court').innerHTML = state.courts.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      if (courtId) document.getElementById('w-court').value = courtId;
+      if (hour) document.getElementById('w-hour').value = hour;
+      document.getElementById('w-date').value = document.getElementById('sched-date').value || MALAABX.todayIso(0);
+      document.getElementById('walkin-modal').classList.add('open');
+    }
+    function saveWalkin() {
+      const courtId = document.getElementById('w-court').value;
+      const date = document.getElementById('w-date').value;
+      const hour = Number(document.getElementById('w-hour').value);
+      const status = document.getElementById('w-status').value;
+      const playerName = document.getElementById('w-name').value.trim() || 'حجز مباشر';
+      const playerPhone = document.getElementById('w-phone').value.trim() || '01000000000';
+      const court = state.courts.find(c => c.id === courtId);
+      const total = hour >= state.venue.peakStartHour ? court.peak : court.offPeak;
+      const paid = status === 'paid' ? total : Math.round(total * state.venue.depositPct / 100);
+      state.bookings.unshift({ id: 'MX-' + Math.floor(1000 + Math.random() * 9000), courtId, date, hour, duration: 1, playerName, playerPhone, players: 10, addons: [], subtotal: total, discount: 0, total, deposit: paid, paid, status, recurring: false, source: 'owner', createdAt: new Date().toISOString() });
+      MALAABX.save(state); closeModals(); renderAll(); MALAABX.toast('تم تسجيل الحجز في الجدول بنجاح');
+    }
+
+    function renderCourts() {
+      document.getElementById('own-courts-grid').innerHTML = state.courts.map(c => `
+        <div class="card-flat" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:17px;">${c.name}</strong>
+            <span class="badge ${c.active ? 'badge-primary' : 'badge-danger'}">${c.active ? 'مفتوح للحجز' : 'وضع الصيانة'}</span>
+          </div>
+          <div style="font-size:13.5px; color:var(--text-muted);">${MALAABX.sportLabel(c.sport)} • ${c.surface}</div>
+          <div class="num" style="font-weight:800; color:var(--primary);">صباحي: ${c.offPeak} ج.م | ذروة: ${c.peak} ج.م</div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button class="btn btn-outline btn-sm" onclick="toggleCourt('${c.id}')">${c.active ? 'إغلاق للصيانة' : 'إعادة فتح الملعب'}</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCourt('${c.id}')">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function toggleCourt(id) { const c = state.courts.find(x => x.id === id); if (c) { c.active = !c.active; MALAABX.save(state); renderAll(); MALAABX.toast('تم تحديث حالة الملعب'); } }
+    function deleteCourt(id) { state.courts = state.courts.filter(x => x.id !== id); MALAABX.save(state); renderAll(); MALAABX.toast('تم حذف الملعب'); }
+    function saveCourt() {
+      const name = document.getElementById('nc-name').value.trim();
+      if (!name) return MALAABX.toast('أدخل اسم الملعب');
+      state.courts.push({ id: 'c' + Date.now(), name, sport: document.getElementById('nc-sport').value, city: state.venue.city, surface: document.getElementById('nc-surface').value, offPeak: Number(document.getElementById('nc-off').value) || 250, peak: Number(document.getElementById('nc-peak').value) || 380, lights: true, active: true });
+      MALAABX.save(state); closeModals(); renderAll(); MALAABX.toast('تمت إضافة الملعب بنجاح');
+    }
+
+    function renderCanteen() {
+      document.getElementById('canteen-items').innerHTML = state.canteenItems.map(i => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--bg-2); border:1px solid var(--border);">
+          <div><strong>${i.name}</strong><div style="font-size:12.5px; color:var(--text-muted);">المخزون: <span class="num">${i.stock}</span> • السعر: <strong class="num" style="color:var(--primary);">${i.price} ج.م</strong></div></div>
+          <button class="btn btn-primary btn-sm" onclick="sellCanteen('${i.id}')">بيع +1</button>
+        </div>
+      `).join('');
+      document.getElementById('canteen-log').innerHTML = state.canteenSales.map(s => `<tr><td>${s.itemName}</td><td class="num">${s.qty}</td><td class="num" style="color:var(--primary); font-weight:800;">${MALAABX.fmt(s.total)}</td></tr>`).join('');
+    }
+    function sellCanteen(id) {
+      const it = state.canteenItems.find(x => x.id === id);
+      if (it && it.stock > 0) {
+        it.stock -= 1;
+        state.canteenSales.unshift({ id: 'CS-' + Date.now(), itemName: it.name, qty: 1, total: it.price, at: new Date().toISOString() });
+        MALAABX.save(state); renderAll(); MALAABX.toast(`تم تسجيل بيع ${it.name}`);
+      }
+    }
+
+    function renderPromos() {
+      document.getElementById('promos-tbody').innerHTML = state.promos.map(p => `
+        <tr>
+          <td class="latin"><strong>${p.code}</strong></td>
+          <td class="num">${p.type === 'pct' ? p.value + '%' : MALAABX.fmt(p.value)}</td>
+          <td class="num">${p.uses}</td>
+          <td><span class="badge ${p.active ? 'badge-primary' : 'badge-danger'}">${p.active ? 'مفعل' : 'متوقف'}</span></td>
+          <td><button class="btn btn-outline btn-sm" onclick="togglePromo('${p.code}')">${p.active ? 'إيقاف' : 'تفعيل'}</button></td>
+        </tr>
+      `).join('');
+    }
+    function addPromo() {
+      const code = document.getElementById('pr-code').value.trim().toUpperCase();
+      const val = Number(document.getElementById('pr-val').value) || 10;
+      if (!code) return MALAABX.toast('أدخل كود الخصم');
+      state.promos.unshift({ code, type: document.getElementById('pr-type').value, value: val, active: true, uses: 0 });
+      MALAABX.save(state); renderAll(); MALAABX.toast('تمت إضافة كود الخصم بنجاح');
+    }
+    function togglePromo(code) { const p = state.promos.find(x => x.code === code); if (p) { p.active = !p.active; MALAABX.save(state); renderAll(); } }
+
+    function renderFinance(totIn, totExp, net) {
+      document.getElementById('fin-kpis').innerHTML = `
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">إجمالي الإيرادات (حجوزات + كانتين)</div><div class="num" style="font-size:26px; font-weight:900; color:var(--primary);">${MALAABX.fmt(totIn)}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">إجمالي المصروفات</div><div class="num" style="font-size:26px; font-weight:900; color:var(--danger);">${MALAABX.fmt(totExp)}</div></div>
+        <div class="card-flat"><div style="font-size:13px; color:var(--text-muted);">صافي الربح</div><div class="num" style="font-size:26px; font-weight:900; color:var(--accent);">${MALAABX.fmt(net)}</div></div>
+      `;
+      document.getElementById('exp-tbody').innerHTML = state.expenses.map(e => `<tr><td class="num">${e.date}</td><td><strong>${e.cat}</strong></td><td>${e.desc}</td><td class="num" style="color:var(--danger); font-weight:800;">-${MALAABX.fmt(e.amount)}</td></tr>`).join('');
+    }
+    function addExpense() {
+      const amt = Number(document.getElementById('ex-amt').value) || 0;
+      if (amt <= 0) return MALAABX.toast('أدخل مبلغ المصروف');
+      state.expenses.unshift({ id: 'EX-' + Date.now(), cat: document.getElementById('ex-cat').value, amount: amt, desc: document.getElementById('ex-desc').value.trim() || '-', date: MALAABX.todayIso(0) });
+      MALAABX.save(state); document.getElementById('ex-amt').value = ''; renderAll(); MALAABX.toast('تم تسجيل المصروف');
+    }
+
+    function renderShareAndSettings() {
+      const bookUrl = location.origin + location.pathname.replace('owner.html', 'book.html') + '?venue=' + encodeURIComponent(state.venue.slug);
+      document.getElementById('share-url-inp').value = bookUrl;
+      document.getElementById('venue-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(bookUrl)}`;
+      document.getElementById('set-vname').value = state.venue.name;
+      document.getElementById('set-vcity').value = state.venue.city;
+      document.getElementById('set-vaddr').value = state.venue.address;
+      document.getElementById('set-dep').value = state.venue.depositPct;
+      document.getElementById('set-peak').value = state.venue.peakStartHour;
+      document.getElementById('set-cancel').value = state.venue.cancelHours;
+    }
+    function copyShareUrl() { navigator.clipboard?.writeText(document.getElementById('share-url-inp').value); MALAABX.toast('تم نسخ رابط الحجز المباشر'); }
+    function saveSettings() {
+      state.venue.name = document.getElementById('set-vname').value.trim() || state.venue.name;
+      state.venue.city = document.getElementById('set-vcity').value.trim() || state.venue.city;
+      state.venue.address = document.getElementById('set-vaddr').value.trim() || state.venue.address;
+      state.venue.depositPct = Number(document.getElementById('set-dep').value) || 30;
+      state.venue.peakStartHour = Number(document.getElementById('set-peak').value) || 18;
+      state.venue.cancelHours = Number(document.getElementById('set-cancel').value) || 6;
+      MALAABX.save(state); renderAll(); MALAABX.toast('تم حفظ إعدادات المنشأة بنجاح');
+    }
+    function exportBookingsCsv() {
+      const rows = [['الكود', 'اللاعب', 'الموبايل', 'التاريخ', 'الساعة', 'الإجمالي', 'المدفوع', 'الحالة']];
+      state.bookings.forEach(b => rows.push([b.id, b.playerName, b.playerPhone, b.date, b.hour + ':00', b.total, b.paid, b.status]));
+      const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'malaabx-bookings.csv'; a.click();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
