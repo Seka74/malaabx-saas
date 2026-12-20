@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>بوابة حجز اللاعبين — MalaabX</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="malaabx.css">
   <style>
     .book-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
@@ -63,6 +65,8 @@
         <div class="latin">Malaab<span>X</span></div>
       </a>
       <div class="mx-nav-actions">
+        <button class="btn btn-outline btn-sm pwa-install-btn" onclick="MALAABX.installPwa()"><span id="dl-ico"></span>تثبيت التطبيق</button>
+        <button class="btn btn-ghost btn-sm" id="notif-btn" onclick="openPlayerNotifs()"><span id="bell-ico"></span><span id="notif-count" class="num">0</span></button>
         <span class="badge badge-primary" id="wallet-chip">المحفظة: 250 ج.م • 420 نقطة</span>
         <button class="btn btn-ghost btn-icon" id="theme-btn"></button>
         <a href="auth.html" class="btn btn-outline btn-sm" id="user-chip">تسجيل الدخول</a>
@@ -206,6 +210,15 @@
     </section>
   </main>
 
+  <!-- Player Notifications Modal -->
+  <div class="modal-bg" id="notif-modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3 style="font-weight:900;">إشعارات المواعيد الفاضية والحجوزات</h3><button class="btn btn-ghost btn-sm" onclick="document.getElementById('notif-modal').classList.remove('open')">إغلاق</button></div>
+      <button class="btn btn-primary btn-sm" style="width:100%; margin-bottom:14px;" onclick="MALAABX.requestNotifications()">تفعيل إشعارات المتصفح والموبايل الفورية</button>
+      <div id="player-notif-list" style="display:flex; flex-direction:column; gap:9px;"></div>
+    </div>
+  </div>
+
   <!-- QR Ticket Modal -->
   <div class="modal-bg" id="qr-modal">
     <div class="modal-box" style="text-align:center;">
@@ -243,6 +256,25 @@
     let activePromo = null;
 
     document.getElementById('nav-logo').innerHTML = MALAABX.ICO.logo;
+    document.getElementById('dl-ico').innerHTML = MALAABX.ICO.download;
+    document.getElementById('bell-ico').innerHTML = MALAABX.ICO.bell;
+    const updatePlayerNotifBadge = () => {
+      const s = MALAABX.load();
+      const list = (s.notifications || []).filter(n => n.target === 'player');
+      document.getElementById('notif-count').textContent = list.length;
+    };
+    function openPlayerNotifs() {
+      const s = MALAABX.load();
+      const list = (s.notifications || []).filter(n => n.target === 'player');
+      document.getElementById('player-notif-list').innerHTML = list.map(n => `
+        <div style="padding:12px 14px; border-radius:12px; background:var(--bg-2); border:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between;"><strong>${n.title}</strong><small style="color:var(--text-dim);">${n.at}</small></div>
+          <div style="font-size:13.5px; color:var(--text-muted); margin-top:4px;">${n.body}</div>
+        </div>
+      `).join('') || '<div style="color:var(--text-muted); text-align:center;">لا توجد إشعارات جديدة</div>';
+      document.getElementById('notif-modal').classList.add('open');
+    }
+    updatePlayerNotifBadge();
     const syncTheme = () => { document.getElementById('theme-btn').innerHTML = document.documentElement.getAttribute('data-theme') === 'dark' ? MALAABX.ICO.sun : MALAABX.ICO.moon; };
     syncTheme();
     document.getElementById('theme-btn').onclick = () => { MALAABX.toggleTheme(); syncTheme(); };
@@ -314,12 +346,14 @@
       for (let h = 9; h <= 23; h++) {
         const isPeak = h >= state.venue.peakStartHour;
         const price = isPeak ? court.peak : court.offPeak;
-        const isBooked = bookedHours.has(h);
+        const fixedMatch = MALAABX.getFixedSlotMatch(state, selectedCourtId, selectedDate, h);
+        const isBooked = bookedHours.has(h) || Boolean(fixedMatch);
         const cls = isBooked ? 'booked' : (selectedHour === h ? 'selected' : (isPeak ? 'peak' : ''));
         const lbl = h > 12 ? `${h - 12}:00 م` : (h === 12 ? '12:00 ظ' : `${h}:00 ص`);
+        const statusTxt = fixedMatch ? 'حجز ثابت' : (isBooked ? 'محجوز' : price + ' ج.م');
         html += `<button type="button" class="slot-btn ${cls}" ${isBooked ? 'disabled' : `onclick="selectHour(${h})"`}>
           <div style="font-weight:800; font-size:14px;">${lbl}</div>
-          <div class="num" style="font-size:12px; opacity:0.85;">${isBooked ? 'محجوز' : price + ' ج.م'}</div>
+          <div class="num" style="font-size:12px; opacity:0.85;">${statusTxt}</div>
         </button>`;
       }
       document.getElementById('slots-grid').innerHTML = html;
@@ -409,6 +443,7 @@
       state.bookings.unshift(bk);
       state.playerWallet.points += 50;
       MALAABX.save(state);
+      MALAABX.pushNotification('owner', 'حجز ملعب جديد الآن!', `${name} حجز ${c.court.name} يوم ${selectedDate} الساعة ${selectedHour}:00 (${MALAABX.fmt(c.total)})`);
       document.getElementById('wallet-chip').textContent = `المحفظة: ${state.playerWallet.balance} ج.م • ${state.playerWallet.points} نقطة`;
       renderSlots();
       showTicket(bk);
