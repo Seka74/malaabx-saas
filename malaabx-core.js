@@ -14,7 +14,7 @@
   const DAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   const ICO = {
-    logo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
+    logo: '<img src="assets/malaabx-icon.png" alt="MalaabX" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">',
     calendar: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>',
     grid: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>',
     users: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
@@ -86,8 +86,12 @@
         { id: 'MX-8419', courtId: 'c3', date: t0, hour: 20, duration: 1.5, playerName: 'عمر طارق', playerPhone: '01144556677', players: 4, addons: ['a2'], subtotal: 870, discount: 87, total: 783, deposit: 250, paid: 250, status: 'confirmed', recurring: true, source: 'online', createdAt: new Date().toISOString() },
       ],
       openMatches: [
-        { id: 'OM-1', courtId: 'c1', date: t0, hour: 22, host: 'كريم شريف', level: 'متوسط - قوي', needed: 3, joined: 7, max: 10, pricePerPlayer: 35, notes: 'ماتش ودي محترم — ناقصنا 3 لاعيبة وحارس' },
-        { id: 'OM-2', courtId: 'c3', date: todayIso(1), hour: 19, host: 'يوسف هاني', level: 'مبتدئ - متوسط', needed: 1, joined: 3, max: 4, pricePerPlayer: 125, notes: 'بادل زوجي — ناقص لاعب واحد والمضارب متاحة' },
+        { id: 'OM-1', courtId: 'c1', date: t0, hour: 22, host: 'كريم شريف', level: 'متوسط - قوي (4.0/5)', needed: 3, joined: 7, max: 10, pricePerPlayer: 35, notes: 'ماتش ودي محترم — ناقصنا 3 لاعيبة وحارس' },
+        { id: 'OM-2', courtId: 'c3', date: todayIso(1), hour: 19, host: 'يوسف هاني', level: 'مبتدئ - متوسط (3.2/5)', needed: 1, joined: 3, max: 4, pricePerPlayer: 125, notes: 'بادل زوجي — ناقص لاعب واحد والمضارب متاحة' },
+      ],
+      tournaments: [
+        { id: 'TR-1', name: 'بطولة التجمع الرمضانية للخماسي', sport: 'كرة خماسية (5×5)', prize: '15,000 ج.م', entryFee: 600, maxTeams: 16, registered: 11, date: todayIso(12), teams: ['نسور التجمع', 'أبطال التسعين', 'فريق الصقور'] },
+        { id: 'TR-2', name: 'دوري بادل VIP الزوجي', sport: 'بادل (Padel)', prize: '10,000 ج.م', entryFee: 500, maxTeams: 12, registered: 8, date: todayIso(18), teams: ['ثنائي الأرينا', 'بادل ستارز'] },
       ],
       canteenSales: [{ id: 'CS-1', itemName: 'مشروب طاقة / ريد بول', qty: 4, total: 220, at: new Date().toISOString() }],
       expenses: [
@@ -114,6 +118,7 @@
       const parsed = JSON.parse(raw);
       if (!parsed.fixedSlots) parsed.fixedSlots = [];
       if (!parsed.notifications) parsed.notifications = [];
+      if (!parsed.tournaments) parsed.tournaments = defaultState().tournaments;
       return parsed;
     } catch { const s = defaultState(); save(s); return s; }
   }
