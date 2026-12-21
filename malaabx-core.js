@@ -239,9 +239,16 @@
     return { football5: 'كرة خماسية (5×5)', football7: 'كرة سباعية (7×7)', football11: 'ملعب كامل (11×11)', padel: 'ملعب بادل (Padel)' }[s] || s;
   }
 
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+  function isValidEgyptPhone(p) {
+    return /^01[0125]\d{8}$/.test(String(p || '').replace(/\s+/g, ''));
+  }
+
   initTheme();
   global.MALAABX = {
-    load, save, getSession, setSession, initTheme, toggleTheme, toast,
+    load, save, getSession, setSession, initTheme, toggleTheme, toast, esc, isValidEgyptPhone,
     requestNotifications, pushNotification, getFixedSlotMatch, compressImage, installPwa,
     startGoogleOAuth, handleGoogleReturn, todayIso, fmt, sportLabel, DAY_NAMES, ICO, GOOGLE_CLIENT_ID
   };
