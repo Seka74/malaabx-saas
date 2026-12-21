@@ -431,10 +431,18 @@
     function calcTotals() {
       const court = state.courts.find(c => c.id === selectedCourtId) || state.courts[0];
       const dur = Number(document.getElementById('sel-duration').value) || 1;
-      const isPeak = selectedHour >= state.venue.peakStartHour;
-      const hourly = isPeak ? court.peak : court.offPeak;
       const rec = document.getElementById('chk-recurring').checked;
-      const courtCost = Math.round(hourly * dur);
+      // Exact hour-by-hour boundary pricing (handles slots spanning off-peak into peak accurately!)
+      let courtCost = 0;
+      let rem = dur, curH = selectedHour;
+      while (rem > 0) {
+        const chunk = Math.min(1, rem);
+        const hPrice = curH >= state.venue.peakStartHour ? court.peak : court.offPeak;
+        courtCost += hPrice * chunk;
+        rem = +(rem - chunk).toFixed(2);
+        curH += 1;
+      }
+      courtCost = Math.round(courtCost);
       let addonsCost = 0;
       selectedAddons.forEach(id => { const a = state.addons.find(x => x.id === id); if (a) addonsCost += a.price; });
       const subtotal = courtCost + addonsCost;
@@ -476,7 +484,25 @@
       const name = document.getElementById('p-name').value.trim();
       const phone = document.getElementById('p-phone').value.trim();
       if (!name || !phone) return MALAABX.toast('يرجى إدخال اسم الكابتن ورقم الموبايل');
+      if (!MALAABX.isValidEgyptPhone(phone)) return MALAABX.toast('رقم الموبايل المصري غير صحيح (يجب أن يبدأ بـ 01 ويتكون من 11 رقماً)');
+      const today = MALAABX.todayIso(0);
+      if (selectedDate < today) return MALAABX.toast('لا يمكن الحجز في تاريخ سابق');
+      if (selectedDate === today && selectedHour <= new Date().getHours()) return MALAABX.toast('هذا الموعد قد فات — اختر ساعة قادمة');
       const c = calcTotals();
+      // Strict multi-hour overlap check against existing bookings AND fixed weekly slots
+      const reqStart = Number(selectedHour);
+      const reqEnd = reqStart + Number(c.dur);
+      const conflict = state.bookings.some(b => {
+        if (b.courtId !== c.court.id || b.date !== selectedDate || b.status === 'cancelled') return false;
+        const bStart = Number(b.hour), bEnd = bStart + Number(b.duration || 1);
+        return reqStart < bEnd && reqEnd > bStart;
+      });
+      if (conflict) return MALAABX.toast('عذراً — هذا الموعد أو جزء منه محجوز بالفعل، اختر وقتاً آخر');
+      for (let h = reqStart; h < Math.ceil(reqEnd); h++) {
+        if (MALAABX.getFixedSlotMatch(state, c.court.id, selectedDate, h)) {
+          return MALAABX.toast('عذراً — إحدى الساعات المختارة محجوزة كحجز ثابت أسبوعي');
+        }
+      }
       const id = 'MX-' + Math.floor(1000 + Math.random() * 9000);
       const bk = {
         id, courtId: c.court.id, date: selectedDate, hour: selectedHour, duration: c.dur,
